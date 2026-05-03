@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ProFlow%22%2C%22short_name%22%3A%22ProFlow%22%2C%22description%22%3A%22Produtividade+pessoal%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23080810%22%2C%22theme_color%22%3A%22%234ECDC4%22%2C%22orientation%22%3A%22portrait-primary%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%3Csvg+xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'+viewBox%3D'0+0+512+512'%3E%3Crect+width%3D'512'+height%3D'512'+rx%3D'96'+fill%3D'%23080810'%2F%3E%3Ctext+y%3D'380'+x%3D'256'+text-anchor%3D'middle'+font-size%3D'360'%3E%E2%9A%A1%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any+maskable%22%7D%5D%7D"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+  <meta name="apple-mobile-web-app-title" content="ProFlow"/>
+  <meta name="theme-color" content="#080810"/>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>⚡ ProFlow</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body,#root{height:100%;background:#080810;}
+body{font-family:Nunito,sans-serif;color:#e8e8f0;}
+#apiSetup{position:fixed;inset:0;background:#080810;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+</style>
+
+  <script>
+    // ── Service Worker (offline support) ─────────────────────────────────────
+    if('serviceWorker' in navigator) {
+      window.addEventListener('load', async () => {
+        try {
+          const swCode = `\nconst CACHE = \'proflow-v1\';\nconst ASSETS = [\'./\', \'./index.html\'];\nself.addEventListener(\'install\', e => {\n  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).catch(()=>{}));\n  self.skipWaiting();\n});\nself.addEventListener(\'activate\', e => {\n  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));\n  self.clients.claim();\n});\nself.addEventListener(\'fetch\', e => {\n  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(()=>caches.match(\'./\'))));\n});\n`;
+          const blob = new Blob([swCode.replace(/\\n/g,'\n').replace(/\\'/g,"'")], {type:'application/javascript'});
+          const swUrl = URL.createObjectURL(blob);
+          const reg = await navigator.serviceWorker.register(swUrl, {scope:'.'});
+          console.log('SW registered');
+        } catch(e) { console.log('SW skipped:', e.message); }
+      });
+    }
+
+    // ── Install prompt (Add to Home Screen) ──────────────────────────────────
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('installBtn');
+      if(btn) btn.style.display = 'flex';
+    });
+    window.addEventListener('appinstalled', () => {
+      const btn = document.getElementById('installBtn');
+      if(btn) btn.style.display = 'none';
+      deferredPrompt = null;
+    });
+    function triggerInstall() {
+      if(deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(r => {
+          if(r.outcome==='accepted') {
+            document.getElementById('installBtn').style.display='none';
+          }
+          deferredPrompt = null;
+        });
+      }
+    }
+  </script>
+
+</head>
+<body>
+<div id="root"></div>
+
+  <!-- ═══════ INSTALL BUTTON (shown when PWA install is available) ═══════ -->
+  <div id="installBtn" style="display:none;position:fixed;bottom:90px;right:18px;z-index:8000;
+    background:linear-gradient(135deg,#4ECDC4,#45B7D1);border-radius:50px;padding:12px 20px;
+    align-items:center;gap:10px;cursor:pointer;box-shadow:0 4px 20px #4ECDC466;
+    font-family:Nunito,sans-serif;font-weight:900;font-size:14px;color:#000;
+    animation:pulse 2s infinite;" onclick="triggerInstall()">
+    📲 Instalar App
+  </div>
+  <style>
+    @keyframes pulse {0%,100%{transform:scale(1);box-shadow:0 4px 20px #4ECDC466;}50%{transform:scale(1.04);box-shadow:0 6px 28px #4ECDC499;}}
+    @media(max-width:767px){#installBtn{bottom:76px;}}
+  </style>
+
+
+<div id="apiSetup">
+  <div style="background:#0d0d1c;border:2px solid #4ECDC4;border-radius:20px;padding:36px;max-width:460px;width:100%;text-align:center;font-family:Nunito,sans-serif;">
+    <div style="font-size:52px;margin-bottom:12px">⚡</div>
+    <div style="font-family:Syne,sans-serif;font-size:28px;font-weight:900;color:#4ECDC4;margin-bottom:8px">ProFlow</div>
+    <p style="color:#888;font-size:14px;line-height:1.6;margin-bottom:24px">Para usar a geração de exercícios com IA e cards Anki,<br/>insira sua chave da API Gemini abaixo.</p>
+    <input id="apiKeyInput" type="password" placeholder="AIza..."
+      style="width:100%;background:#080814;border:1px solid #2a2a44;border-radius:10px;padding:12px 16px;color:#e8e8f0;font-size:14px;font-family:Nunito,sans-serif;margin-bottom:12px;outline:none;"/>
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <button id="btnSave" onclick="doSave()"
+        style="flex:1;background:linear-gradient(135deg,#4ECDC4,#45B7D1);border:none;border-radius:10px;padding:13px;color:#000;font-weight:900;font-size:14px;cursor:pointer;font-family:Nunito,sans-serif;">
+        ✅ Salvar e Entrar
+      </button>
+      <button onclick="doSkip()"
+        style="background:#1a1a2e;border:none;border-radius:10px;padding:13px 18px;color:#888;font-weight:800;font-size:13px;cursor:pointer;font-family:Nunito,sans-serif;">
+        Pular
+      </button>
+    </div>
+    <p style="font-size:11px;color:#444;line-height:1.6;">Sua chave fica salva apenas localmente no seu navegador.<br/>Obtenha em: <span style="color:#4ECDC4;">aistudio.google.com/app/apikey</span></p>
+  </div>
+</div>
+
+<script>
+var _APIKEY = localStorage.getItem("pf_geminikey") || "";
+function doSave(){
+  var k=(document.getElementById("apiKeyInput").value||"").trim();
+  if(k){localStorage.setItem("pf_geminikey",k);_APIKEY=k;}
+  document.getElementById("apiSetup").style.display="none";
+  doMount();
+}
+function doSkip(){
+  document.getElementById("apiSetup").style.display="none";
+  doMount();
+}
+var _mounted=false;
+function doMount(){
+  if(_mounted)return; _mounted=true;
+  window.dispatchEvent(new Event("mountProFlow"));
+}
+window.addEventListener("load",function(){
+  if(_APIKEY){document.getElementById("apiSetup").style.display="none";doMount();}
+});
+</script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+async function claude(prompt) {
+  const apiKey = localStorage.getItem("pf_geminikey") || "";
+  if(!apiKey) return null;
+  try {
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + apiKey;
+    const r = await fetch(endpoint, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        contents:[{parts:[{text: prompt}]}],
+        generationConfig:{temperature:0.7, maxOutputTokens:1200}
+      })
+    });
+    const d = await r.json();
+    if(d.error){ console.error("Gemini error:", d.error.message); return null; }
+    const text = d.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    return text.replace(/```json|```/g,"").trim();
+  } catch(e){ console.error("Gemini error:", e); return null; }
+}
+
+
+
+const FontLink = () => (
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Syne:wght@700;800;900&display=swap" rel="stylesheet" />
+);
+
+const CATS = [
+  { id:"english", label:"Inglês",   icon:"🇺🇸", color:"#4ECDC4", xpPerUnit:10,  totalUnits:200, desc:"Vocabulário, gramática e fluência" },
+  { id:"sql",     label:"SQL",      icon:"🗄️",  color:"#45B7D1", xpPerUnit:15,  totalUnits:60,  desc:"Consultas, joins, otimização" },
+  { id:"python",  label:"Python",   icon:"🐍",  color:"#96CEB4", xpPerUnit:15,  totalUnits:80,  desc:"Scripts, automação, data science" },
+  { id:"ai",      label:"IA / ML",  icon:"🤖",  color:"#C39BD3", xpPerUnit:20,  totalUnits:50,  desc:"Machine learning, LLMs, prompts" },
+  { id:"cpa",     label:"CPA-20",   icon:"📈",  color:"#F7DC6F", xpPerUnit:20,  totalUnits:70,  desc:"Certificação CPA-20" },
+  { id:"driver",  label:"CNH",      icon:"🚗",  color:"#F0A500", xpPerUnit:10,  totalUnits:40,  desc:"Código de trânsito e direção" },
+  { id:"health",  label:"Saúde",    icon:"💪",  color:"#FF6B6B", xpPerUnit:10,  totalUnits:365, desc:"Exercícios e hábitos saudáveis" },
+  { id:"finance", label:"Finanças", icon:"💰",  color:"#2ECC71", xpPerUnit:10,  totalUnits:50,  desc:"Controle financeiro e metas" },
+];
+
+const NAVITEMS = [
+  { id:"dashboard",    icon:"🏠", label:"Início" },
+  { id:"calendar",     icon:"📅", label:"Calendário" },
+  { id:"english",      icon:"🇺🇸", label:"Inglês" },
+  { id:"finance",      icon:"💰", label:"Finanças" },
+  { id:"health",       icon:"💪", label:"Saúde" },
+  { id:"sql",          icon:"🗄️", label:"SQL" },
+  { id:"python",       icon:"🐍", label:"Python" },
+  { id:"ai",           icon:"🤖", label:"IA / ML" },
+  { id:"cpa",          icon:"📈", label:"CPA-20" },
+  { id:"driver",       icon:"🚗", label:"CNH" },
+  { id:"timers",       icon:"⏱️", label:"Cronômetros" },
+  { id:"achievements", icon:"🏆", label:"Conquistas" },
+  { id:"shop",          icon:"🛒", label:"Loja" },
+];
+
+const ACHIEV = [
+  { id:"first_lesson",  icon:"⭐", name:"Primeira Lição!",   desc:"Complete sua 1ª lição",         xp:50,   check:s=>Object.values(s.categories).some(c=>c.sessions?.length>0) },
+  { id:"streak_3",      icon:"🔥", name:"Em Chamas!",         desc:"3 dias consecutivos",           xp:75,   check:s=>s.user.streak>=3 },
+  { id:"streak_7",      icon:"🔥", name:"Uma Semana!",        desc:"7 dias consecutivos",           xp:150,  check:s=>s.user.streak>=7 },
+  { id:"streak_30",     icon:"🌟", name:"Mês de Fogo!",       desc:"30 dias consecutivos",          xp:500,  check:s=>s.user.streak>=30 },
+  { id:"anki_10",       icon:"📗", name:"Começando",          desc:"10 cards Anki",                 xp:30,   check:s=>s.ankiCards.length>=10 },
+  { id:"anki_100",      icon:"📚", name:"Centena!",           desc:"100 cards Anki",                xp:200,  check:s=>s.ankiCards.length>=100 },
+  { id:"anki_1000",     icon:"🎯", name:"Milhar!",            desc:"1.000 cards Anki",              xp:1000, check:s=>s.ankiCards.length>=1000 },
+  { id:"anki_10000",    icon:"👑", name:"Mestre do Anki!",    desc:"10.000 cards Anki",             xp:5000, check:s=>s.ankiCards.length>=10000 },
+  { id:"study_10h",     icon:"📖", name:"Estudioso",          desc:"10h de estudo",                 xp:200,  check:s=>s.timers.study>=36000 },
+  { id:"study_50h",     icon:"🎓", name:"Dedicado",           desc:"50h de estudo",                 xp:750,  check:s=>s.timers.study>=180000 },
+  { id:"ex_5",          icon:"🏃", name:"Exercitado",         desc:"5 exercícios práticos feitos",  xp:100,  check:s=>Object.values(s.categories).flatMap(c=>c.sessions||[]).flatMap(x=>x.completedExercises||[]).length>=5 },
+  { id:"series_10h",    icon:"🎬", name:"Imersão",            desc:"10h de séries em inglês",       xp:200,  check:s=>s.timers.series>=36000 },
+  { id:"finance_goal",  icon:"💎", name:"Meta Atingida!",     desc:"Alcance uma meta financeira",   xp:300,  check:s=>s.finance.goals.some(g=>g.current>=g.target) },
+  { id:"xp_1000",       icon:"⚡", name:"Energizado",         desc:"1.000 XP",                      xp:100,  check:s=>s.user.xp>=1000 },
+  { id:"xp_10000",      icon:"💫", name:"Elite",              desc:"10.000 XP",                     xp:1000, check:s=>s.user.xp>=10000 },
+];
+
+const XP_LVL = 500;
+const getLvl    = xp => Math.floor(xp/XP_LVL)+1;
+const getLvlPct = xp => ((xp%XP_LVL)/XP_LVL)*100;
+const fmtT  = s => { const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60; return h>0?`${h}h ${String(m).padStart(2,"0")}m`:`${String(m).padStart(2,"0")}:${String(ss).padStart(2,"0")}`; };
+const fmtR  = v => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(v);
+const todayISO = () => new Date().toISOString().slice(0,10);
+const toPTBR   = iso => { try{ const [y,m,d]=iso.split("-"); return `${d}/${m}/${y}`; }catch{ return iso; } };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const INIT = {
+  user:{ xp:0, streak:0, longestStreak:0, lastActive:null },
+  categories: Object.fromEntries(CATS.map(c=>[c.id,{sessions:[]}])),
+  ankiCards:[],
+  timers:{ study:0, exercise:0, series:0 },
+  timerLog:[],
+  achievements:[],
+  finance:{ transactions:[], goals:[] },
+  coins: 0,
+  shop:{ rewards:[], purchases:[] },
+};
+
+
+
+// ── MILESTONES that award coins ──────────────────────────────────────────────
+const MILESTONES = [
+  // Streaks
+  { id:"ms_s7",   icon:"🔥", name:"7 dias seguidos",      desc:"Estude 7 dias sem parar",           coins:50,  check:s=>s.user.streak>=7 },
+  { id:"ms_s14",  icon:"🔥", name:"14 dias seguidos",     desc:"Estude 14 dias sem parar",          coins:100, check:s=>s.user.streak>=14 },
+  { id:"ms_s30",  icon:"🌟", name:"1 mês sem parar!",     desc:"30 dias consecutivos de estudo",    coins:250, check:s=>s.user.streak>=30 },
+  { id:"ms_s60",  icon:"💥", name:"2 meses lendário!",    desc:"60 dias consecutivos",              coins:500, check:s=>s.user.streak>=60 },
+  { id:"ms_s90",  icon:"👑", name:"3 meses — Imparável!", desc:"90 dias consecutivos",              coins:1000,check:s=>s.user.streak>=90 },
+  // Study hours
+  { id:"ms_h10",  icon:"📖", name:"10 horas de estudo",   desc:"Registre 10h no cronômetro",        coins:40,  check:s=>s.timers.study>=36000 },
+  { id:"ms_h25",  icon:"📖", name:"25 horas de estudo",   desc:"Registre 25h no cronômetro",        coins:100, check:s=>s.timers.study>=90000 },
+  { id:"ms_h50",  icon:"🎓", name:"50 horas de estudo",   desc:"Registre 50h de estudo",            coins:250, check:s=>s.timers.study>=180000 },
+  { id:"ms_h100", icon:"🏅", name:"100 horas de estudo!", desc:"Registre 100h de estudo",           coins:500, check:s=>s.timers.study>=360000 },
+  // Exercise
+  { id:"ms_e20h", icon:"💪", name:"20h de exercício",     desc:"Registre 20h de atividade física",  coins:150, check:s=>s.timers.exercise>=72000 },
+  { id:"ms_e50h", icon:"🏃", name:"50h de exercício!",    desc:"Registre 50h de exercício",         coins:400, check:s=>s.timers.exercise>=180000 },
+  // Series (English immersion)
+  { id:"ms_sr5",  icon:"🎬", name:"5h de séries EN",      desc:"5h de séries em inglês",            coins:30,  check:s=>s.timers.series>=18000 },
+  { id:"ms_sr20", icon:"🎬", name:"20h de séries EN",     desc:"20h de séries em inglês",           coins:100, check:s=>s.timers.series>=72000 },
+  // Anki
+  { id:"ms_a100", icon:"📚", name:"100 cards Anki",       desc:"Crie 100 cards no Anki",            coins:60,  check:s=>s.ankiCards.length>=100 },
+  { id:"ms_a500", icon:"📚", name:"500 cards Anki",       desc:"Crie 500 cards no Anki",            coins:200, check:s=>s.ankiCards.length>=500 },
+  { id:"ms_a1k",  icon:"🎯", name:"1.000 cards Anki",     desc:"Crie 1.000 cards no Anki",          coins:500, check:s=>s.ankiCards.length>=1000 },
+  // Finance
+  { id:"ms_f1",   icon:"💰", name:"1ª meta financeira",   desc:"Alcance uma meta de poupança",      coins:100, check:s=>s.finance.goals.some(g=>g.current>=g.target) },
+  { id:"ms_f3",   icon:"💎", name:"3 metas financeiras",  desc:"Alcance 3 metas de poupança",       coins:300, check:s=>s.finance.goals.filter(g=>g.current>=g.target).length>=3 },
+  // Exercises completed
+  { id:"ms_ex10", icon:"✅", name:"10 exercícios feitos", desc:"Complete 10 exercícios práticos",   coins:50,  check:s=>Object.values(s.categories).flatMap(c=>c.sessions||[]).flatMap(x=>x.completedExercises||[]).length>=10 },
+  { id:"ms_ex50", icon:"🧠", name:"50 exercícios feitos", desc:"Complete 50 exercícios práticos",   coins:200, check:s=>Object.values(s.categories).flatMap(c=>c.sessions||[]).flatMap(x=>x.completedExercises||[]).length>=50 },
+  // XP levels
+  { id:"ms_xp5",  icon:"⚡", name:"Nível 5",              desc:"Alcance o nível 5",                 coins:75,  check:s=>getLvl(s.user.xp)>=5 },
+  { id:"ms_xp10", icon:"💫", name:"Nível 10",             desc:"Alcance o nível 10",                coins:200, check:s=>getLvl(s.user.xp)>=10 },
+  { id:"ms_xp20", icon:"🌌", name:"Nível 20",             desc:"Alcance o nível 20",                coins:500, check:s=>getLvl(s.user.xp)>=20 },
+];
+
+const REWARD_CATEGORIES = [
+  { id:"food",     icon:"🍔", label:"Alimentação" },
+  { id:"leisure",  icon:"🎮", label:"Lazer" },
+  { id:"shopping", icon:"👟", label:"Compras" },
+  { id:"travel",   icon:"✈️", label:"Viagem" },
+  { id:"health",   icon:"💆", label:"Saúde/Bem-estar" },
+  { id:"tech",     icon:"💻", label:"Tecnologia" },
+  { id:"other",    icon:"🎁", label:"Outro" },
+];
+
+const REWARD_SUGGESTIONS = [
+  { name:"Jantar especial",   icon:"🍽️", coins:150, category:"food" },
+  { name:"Novo tênis",         icon:"👟", coins:400, category:"shopping" },
+  { name:"Jogo novo",          icon:"🎮", coins:200, category:"leisure" },
+  { name:"Dia de spa",         icon:"💆", coins:300, category:"health" },
+  { name:"Camiseta nova",      icon:"👕", coins:150, category:"shopping" },
+  { name:"Viagem de fim de semana", icon:"✈️", coins:800, category:"travel" },
+  { name:"Jantar fora",        icon:"🍜", coins:100, category:"food" },
+  { name:"Gadget tech",        icon:"📱", coins:500, category:"tech" },
+];
+
+// ═══════════════════════════════════════════════════════ APP ROOT
+function App() {
+  const [st, setSt]   = useState(INIT);
+  const [sec, setSec] = useState("dashboard");
+  const [ready, setReady] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [modal, setModal] = useState(null);
+  const [mob, setMob]     = useState(window.innerWidth<768);
+
+  useEffect(()=>{ const h=()=>setMob(window.innerWidth<768); window.addEventListener("resize",h); return ()=>window.removeEventListener("resize",h); },[]);
+  useEffect(()=>{ (async()=>{ try{ const saved=localStorage.getItem("pf3"); if(saved) setSt(p=>({...INIT,...JSON.parse(saved)})); }catch{} setReady(true); })(); },[]);
+  useEffect(()=>{ if(!ready) return; try{localStorage.setItem("pf3",JSON.stringify(st));}catch(e){} },[st,ready]);
+
+  const toast$ = useCallback((msg,c="#4ECDC4")=>{ setToast({msg,c}); setTimeout(()=>setToast(null),2800); },[]);
+
+  const coins$ = useCallback((amt, label)=>{
+    setSt(p=>({...p, coins:(p.coins||0)+amt}));
+    toast$(`🪙 +${amt} moedas — ${label}`, "#F7DC6F");
+  },[toast$]);
+
+  const checkMilestones = useCallback(next=>{
+    const earned=[]; MILESTONES.forEach(m=>{ if(!(next.milestones||[]).includes(m.id)&&m.check(next)) earned.push(m.id); });
+    if(!earned.length) return next;
+    const totalCoins=earned.reduce((s,id)=>s+(MILESTONES.find(x=>x.id===id)?.coins||0),0);
+    const m=MILESTONES.find(x=>x.id===earned[0]);
+    setTimeout(()=>toast$(`🪙 MILESTONE: ${m.name} +${m.coins} moedas!`,"#FFD700"),1200);
+    return {...next, milestones:[...(next.milestones||[]),...earned], coins:(next.coins||0)+totalCoins};
+  },[toast$]);
+
+  const checkA = useCallback(next=>{
+    // First run achievements
+    const earned=[]; ACHIEV.forEach(a=>{ if(!next.achievements.includes(a.id)&&a.check(next)) earned.push(a.id); });
+    let updated = next;
+    if(earned.length){
+      const bonus=earned.reduce((s,id)=>s+(ACHIEV.find(x=>x.id===id)?.xp||0),0);
+      const a=ACHIEV.find(x=>x.id===earned[0]);
+      setTimeout(()=>toast$(`🏆 ${a.name} +${a.xp} XP!`,"#F7DC6F"),900);
+      updated = {...next, achievements:[...next.achievements,...earned], user:{...next.user,xp:next.user.xp+bonus}};
+    }
+    // Then check milestones
+    return checkMilestones(updated);
+  },[toast$, checkMilestones]);
+
+  const xp$ = useCallback((amt,label)=>{
+    setSt(p=>{
+      const nx=p.user.xp+amt;
+      if(getLvl(nx)>getLvl(p.user.xp)) setTimeout(()=>toast$(`🎉 LEVEL UP! Nível ${getLvl(nx)}!`,"#F7DC6F"),500);
+      const upd={...p,user:{...p.user,xp:nx}};
+      return checkMilestones(upd);
+    });
+    if(label) toast$(`+${amt} XP — ${label}`);
+  },[toast$, checkMilestones]);
+
+  const streak$ = useCallback(()=>{
+    setSt(p=>{
+      const today=todayISO(); if(p.user.lastActive===today) return p;
+      const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+      const ns=p.user.lastActive===yest?p.user.streak+1:1;
+      const withStreak={...p,user:{...p.user,streak:ns,longestStreak:Math.max(ns,p.user.longestStreak||0),lastActive:today},coins:(p.coins||0)+5};
+      setTimeout(()=>toast$("🪙 +5 moedas — check-in diário!","#FFD700"),600);
+      return checkA(withStreak);
+    });
+  },[checkA, toast$]);
+
+  if(!ready) return (
+    <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100vh",background:"#080810",color:"#fff",fontFamily:"Nunito,sans-serif",gap:16}}>
+      <FontLink/><div style={{fontSize:52}}>⚡</div>
+      <div style={{fontSize:22,fontWeight:900,color:"#4ECDC4",fontFamily:"Syne,sans-serif"}}>ProFlow</div>
+      <div style={{fontSize:14,color:"#888"}}>Carregando...</div>
+    </div>
+  );
+
+  const p={st,setSt,xp$,toast$,streak$,checkA,setSec,setModal,coins$,checkMilestones};
+  return (
+    <div style={{display:"flex",minHeight:"100vh",background:"#080810",fontFamily:"Nunito,sans-serif",color:"#e8e8f0"}}>
+      <FontLink/><style>{CSS}</style>
+      {toast&&<Toast msg={toast.msg} c={toast.c}/>}
+      {modal&&<EditModal modal={modal} setModal={setModal} setSt={setSt} toast$={toast$}/>}
+      <Sidebar sec={sec} setSec={setSec} st={st} mob={mob}/>
+      <div style={{flex:1,overflowY:"auto",maxHeight:"100vh",paddingBottom:mob?80:0}}>
+        {sec==="dashboard"    && <Dashboard     {...p}/>}
+        {sec==="calendar"     && <CalSec        {...p}/>}
+        {sec==="english"      && <EngSec        {...p}/>}
+        {sec==="finance"      && <FinSec        {...p}/>}
+        {sec==="timers"       && <TimerSec      {...p}/>}
+        {sec==="achievements" && <AchievSec     st={st}/>}
+        {sec==="shop"         && <ShopSec       {...p} coins$={coins$}/>}
+        {["health","sql","python","ai","cpa","driver"].includes(sec)&&<CatSec id={sec} {...p}/>}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ SIDEBAR
+function Sidebar({sec,setSec,st,mob}){
+  const lv=getLvl(st.user.xp);
+  return(
+    <aside style={{width:mob?"100%":215,minWidth:mob?undefined:215,background:"#0d0d1c",borderRight:"1px solid #1a1a2e",display:"flex",flexDirection:mob?"row":"column",position:mob?"fixed":"sticky",bottom:mob?0:undefined,top:mob?undefined:0,left:0,height:mob?"auto":"100vh",zIndex:100,overflowX:mob?"auto":undefined,padding:mob?"5px 3px":"22px 0 14px",boxShadow:mob?"0 -2px 24px #00000099":"none"}}>
+      {!mob&&(
+        <div style={{padding:"0 18px 18px",borderBottom:"1px solid #1a1a2e"}}>
+          <div style={{fontFamily:"Syne,sans-serif",fontSize:22,fontWeight:900,color:"#4ECDC4",letterSpacing:"-0.5px"}}>⚡ ProFlow</div>
+          <div style={{display:"flex",alignItems:"center",gap:8,marginTop:10}}>
+            <div style={{width:32,height:32,borderRadius:"50%",background:"linear-gradient(135deg,#4ECDC4,#45B7D1)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:13,flexShrink:0}}>{lv}</div>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:11,color:"#666",marginBottom:3}}>Nível {lv} · {st.user.xp} XP</div>
+              <div style={{height:5,background:"#1a1a2e",borderRadius:3,overflow:"hidden"}}>
+                <div style={{height:"100%",width:`${getLvlPct(st.user.xp)}%`,background:"linear-gradient(90deg,#4ECDC4,#45B7D1)",borderRadius:3}}/>
+              </div>
+            </div>
+          </div>
+          <div style={{display:"flex",gap:6,marginTop:10,flexWrap:"wrap"}}>
+            {[["🔥",st.user.streak,"streak"],["🏆",st.achievements.length,"prêmios"],["🪙",st.coins||0,"moedas"],["📚",st.ankiCards.length,"cards"]].map(([i,v,l])=>(
+              <div key={l} style={{textAlign:"center",flex:1}}><div style={{fontSize:13}}>{i}</div><div style={{fontSize:11,fontWeight:900,color:l==="moedas"?"#FFD700":"#F7DC6F"}}>{v}</div><div style={{fontSize:9,color:"#444"}}>{l}</div></div>
+            ))}
+          </div>
+        </div>
+      )}
+      <nav style={{flex:1,overflowY:mob?undefined:"auto",display:"flex",flexDirection:mob?"row":"column",padding:mob?0:"8px 0"}}>
+        {NAVITEMS.map(n=>(
+          <button key={n.id} onClick={()=>setSec(n.id)} style={{display:"flex",flexDirection:mob?"column":"row",alignItems:"center",gap:mob?2:8,padding:mob?"5px 7px":"8px 18px",background:sec===n.id?"#13132a":"transparent",border:"none",color:sec===n.id?"#4ECDC4":"#555",cursor:"pointer",borderRadius:mob?10:0,borderLeft:!mob&&sec===n.id?"3px solid #4ECDC4":"3px solid transparent",fontSize:mob?10:13,fontWeight:sec===n.id?800:600,fontFamily:"Nunito,sans-serif",whiteSpace:"nowrap",transition:"all .15s",minWidth:mob?44:undefined}}>
+            <span style={{fontSize:mob?17:15}}>{n.icon}</span><span>{n.label}</span>
+          </button>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ EDIT MODAL
+function EditModal({modal,setModal,setSt,toast$}){
+  const {type,data}=modal;
+  const [f,setF]=useState({...data});
+  const close=()=>setModal(null);
+  const upd=(k,v)=>setF(x=>({...x,[k]:v}));
+
+  const save=()=>{
+    if(type==="tx"){
+      setSt(p=>({...p,finance:{...p.finance,transactions:p.finance.transactions.map(t=>t.id===f.id?{...f,amount:parseFloat(f.amount)||0}:t)}}));
+    } else if(type==="goal"){
+      setSt(p=>({...p,finance:{...p.finance,goals:p.finance.goals.map(g=>g.id===f.id?{...f,target:parseFloat(f.target)||0,current:parseFloat(f.current)||0}:g)}}));
+    } else if(type==="anki"){
+      setSt(p=>({...p,ankiCards:p.ankiCards.map((c,i)=>i===f._idx?{...f}:c)}));
+    } else if(type==="session"){
+      setSt(p=>({...p,categories:{...p.categories,[f._cat]:{...p.categories[f._cat],sessions:p.categories[f._cat].sessions.map(s=>s.id===f.id?{...f,units:parseInt(f.units)||1}:s)}}}));
+    } else if(type==="tlog"){
+      setSt(p=>({...p,timerLog:p.timerLog.map((t,i)=>i===f._idx?{...f,secs:parseInt(f.secs)||0}:t)}));
+    }
+    toast$("✅ Salvo!"); close();
+  };
+
+  const titles={tx:"Transação",goal:"Meta Financeira",anki:"Card Anki",session:"Sessão de Estudo",tlog:"Registro de Tempo"};
+  const TX_CATS=["Alimentação","Transporte","Moradia","Saúde","Educação","Lazer","Investimentos","Salário","Freelance","Outros"];
+
+  return(
+    <div style={{position:"fixed",inset:0,background:"#00000099",zIndex:500,display:"flex",alignItems:"center",justifyContent:"center",padding:20}} onClick={close}>
+      <div style={{background:"#0d0d1c",border:"1px solid #2a2a44",borderRadius:18,padding:26,width:"100%",maxWidth:460,maxHeight:"88vh",overflowY:"auto"}} onClick={e=>e.stopPropagation()}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
+          <h3 style={{margin:0,fontFamily:"Syne,sans-serif",color:"#fff",fontSize:17}}>✏️ Editar {titles[type]}</h3>
+          <button onClick={close} style={{background:"none",border:"none",color:"#888",fontSize:24,cursor:"pointer",lineHeight:1}}>×</button>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:12}}>
+          {type==="tx"&&<><Field label="Descrição" v={f.desc} onChange={v=>upd("desc",v)}/><Field label="Valor (R$)" v={f.amount} onChange={v=>upd("amount",v)} type="number"/><Field label="Tipo" v={f.type} onChange={v=>upd("type",v)} opts={["income","expense"]}/><Field label="Categoria" v={f.category} onChange={v=>upd("category",v)} opts={TX_CATS}/></>}
+          {type==="goal"&&<><Field label="Nome" v={f.name} onChange={v=>upd("name",v)}/><Field label="Meta (R$)" v={f.target} onChange={v=>upd("target",v)} type="number"/><Field label="Atual (R$)" v={f.current} onChange={v=>upd("current",v)} type="number"/></>}
+          {type==="anki"&&<><Field label="Palavra" v={f.word} onChange={v=>upd("word",v)}/><Field label="Fonética" v={f.phonetic} onChange={v=>upd("phonetic",v)}/><Field label="Tradução" v={f.translation} onChange={v=>upd("translation",v)}/><Field label="Significado" v={f.meaning} onChange={v=>upd("meaning",v)}/><Field label="Frase (frente)" v={f.frontSentence} onChange={v=>upd("frontSentence",v)}/></>}
+          {type==="session"&&<><Field label="Tópico" v={f.topic} onChange={v=>upd("topic",v)}/><Field label="Qtd lições" v={f.units} onChange={v=>upd("units",v)} type="number"/><Field label="Anotação" v={f.note} onChange={v=>upd("note",v)}/></>}
+          {type==="tlog"&&<><Field label="Segundos" v={f.secs} onChange={v=>upd("secs",v)} type="number"/></>}
+        </div>
+        <div style={{display:"flex",gap:10,marginTop:18}}>
+          <button onClick={save} style={{...B,background:"linear-gradient(135deg,#4ECDC4,#45B7D1)",color:"#000",flex:1}}>💾 Salvar</button>
+          <button onClick={close} style={{...B,background:"#1a1a2e",color:"#888"}}>Cancelar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({label,v,onChange,type="text",opts}){
+  return(
+    <div>
+      <label style={{fontSize:12,color:"#777",display:"block",marginBottom:5}}>{label}</label>
+      {opts
+        ?<select value={v||""} onChange={e=>onChange(e.target.value)} style={{...I,width:"100%"}}>{opts.map(o=><option key={o} value={o}>{o}</option>)}</select>
+        :<input type={type} value={v??""} onChange={e=>onChange(e.target.value)} style={{...I,width:"100%"}}/>
+      }
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ CALENDAR
+function CalSec({st}){
+  const [yr,setYr]=useState(new Date().getFullYear());
+  const [mo,setMo]=useState(new Date().getMonth());
+  const [day,setDay]=useState(null);
+
+  // Build activity map keyed by ISO date
+  const amap={};
+  const add=(iso,catId,xp,sess)=>{
+    if(!iso) return;
+    if(!amap[iso]) amap[iso]={xp:0,cats:new Set(),sessions:[],timers:{}};
+    amap[iso].xp+=xp||0;
+    if(catId) amap[iso].cats.add(catId);
+    if(sess) amap[iso].sessions.push({...sess,catId});
+  };
+  Object.entries(st.categories).forEach(([cid,cat])=>{
+    (cat.sessions||[]).forEach(s=>add(s.dateISO,cid,s.xpEarned,s));
+  });
+  (st.timerLog||[]).forEach(l=>{
+    if(!l.dateISO) return;
+    if(!amap[l.dateISO]) amap[l.dateISO]={xp:0,cats:new Set(),sessions:[],timers:{}};
+    amap[l.dateISO].timers[l.key]=(amap[l.dateISO].timers[l.key]||0)+l.secs;
+  });
+  (st.finance?.transactions||[]).forEach(t=>{ if(t.dateISO) add(t.dateISO,"finance",2,null); });
+
+  const first=new Date(yr,mo,1).getDay();
+  const days=new Date(yr,mo+1,0).getDate();
+  const today=todayISO();
+  const MN=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  const DN=["D","S","T","Q","Q","S","S"];
+  const pv=()=>mo===0?(setMo(11),setYr(y=>y-1)):setMo(m=>m-1);
+  const nx=()=>mo===11?(setMo(0),setYr(y=>y+1)):setMo(m=>m+1);
+
+  return(
+    <div style={{padding:"28px 24px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:24}}>
+        <span style={{fontSize:44}}>📅</span>
+        <div><h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:24,fontWeight:900,color:"#fff"}}>Calendário</h1><p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>Visualize sua consistência</p></div>
+      </div>
+
+      <div style={{background:"#0d0d1c",border:"1px solid #1a1a2e",borderRadius:16,padding:20,marginBottom:20}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
+          <button onClick={pv} style={{...B,background:"#1a1a2e",color:"#ccc",padding:"8px 14px"}}>◀</button>
+          <span style={{fontFamily:"Syne,sans-serif",fontWeight:800,fontSize:19,color:"#fff"}}>{MN[mo]} {yr}</span>
+          <button onClick={nx} style={{...B,background:"#1a1a2e",color:"#ccc",padding:"8px 14px"}}>▶</button>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3,marginBottom:6}}>
+          {DN.map((d,i)=><div key={i} style={{textAlign:"center",fontSize:11,color:"#555",fontWeight:800,padding:"3px 0"}}>{d}</div>)}
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3}}>
+          {Array.from({length:first}).map((_,i)=><div key={`e${i}`}/>)}
+          {Array.from({length:days}).map((_,i)=>{
+            const d=i+1;
+            const iso=`${yr}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+            const a=amap[iso];
+            const isT=iso===today;
+            return(
+              <div key={d} onClick={()=>setDay(a?{iso,a}:day?.iso===iso?null:null)}
+                style={{aspectRatio:"1",borderRadius:8,background:isT?"#13132a":a?"#101020":"#080814",border:`1px solid ${isT?"#4ECDC4":a?"#2a2a44":"#13131f"}`,cursor:a?"pointer":"default",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,transition:"all .15s"}}
+                onMouseEnter={e=>{ if(a) e.currentTarget.style.background="#1a1a30"; }}
+                onMouseLeave={e=>{ if(a) e.currentTarget.style.background=isT?"#13132a":"#101020"; }}
+              >
+                <span style={{fontSize:11,fontWeight:isT?900:600,color:isT?"#4ECDC4":a?"#ddd":"#333"}}>{d}</span>
+                {a?.cats?.size>0&&(
+                  <div style={{display:"flex",gap:2,flexWrap:"wrap",justifyContent:"center",maxWidth:"100%"}}>
+                    {[...a.cats].slice(0,4).map(cid=>(
+                      <div key={cid} style={{width:5,height:5,borderRadius:"50%",background:CATS.find(c=>c.id===cid)?.color||"#888"}}/>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:20}}>
+        {CATS.map(c=>(
+          <div key={c.id} style={{display:"flex",alignItems:"center",gap:5,fontSize:11,color:"#777"}}>
+            <div style={{width:9,height:9,borderRadius:"50%",background:c.color}}/>{c.label}
+          </div>
+        ))}
+      </div>
+
+      {/* Day detail */}
+      {day?(
+        <div style={{background:"#0d0d1c",border:"1px solid #4ECDC433",borderRadius:16,padding:22}}>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+            <h3 style={{margin:0,fontFamily:"Syne,sans-serif",color:"#4ECDC4",fontSize:16}}>{toPTBR(day.iso)}</h3>
+            <button onClick={()=>setDay(null)} style={{background:"none",border:"none",color:"#888",cursor:"pointer",fontSize:20}}>×</button>
+          </div>
+          {day.a.xp>0&&<div style={{color:"#F7DC6F",fontWeight:800,marginBottom:12}}>⚡ {day.a.xp} XP ganhos</div>}
+          {day.a.sessions.length>0&&(
+            <div style={{marginBottom:16}}>
+              <div style={{fontSize:12,color:"#888",fontWeight:800,marginBottom:8}}>SESSÕES</div>
+              {day.a.sessions.map((s,i)=>{
+                const c=CATS.find(x=>x.id===s.catId);
+                return(
+                  <div key={i} style={{background:"#080814",borderRadius:10,padding:"10px 14px",marginBottom:8,borderLeft:`3px solid ${c?.color||"#888"}`}}>
+                    <div style={{fontWeight:800,color:"#fff",fontSize:13}}>{c?.icon} {c?.label} — {s.topic||s.note||"Sessão"}</div>
+                    <div style={{fontSize:12,color:"#888"}}>{s.units} lição{s.units>1?"s":""} · +{s.xpEarned} XP{(s.exercises?.length>0)?` · ${s.completedExercises?.length||0}/${s.exercises.length} exercícios`:""}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {Object.keys(day.a.timers).length>0&&(
+            <div>
+              <div style={{fontSize:12,color:"#888",fontWeight:800,marginBottom:8}}>TEMPO</div>
+              {Object.entries(day.a.timers).map(([k,v])=>(
+                <div key={k} style={{background:"#080814",borderRadius:10,padding:"10px 14px",marginBottom:8,display:"flex",justifyContent:"space-between"}}>
+                  <span style={{color:"#ccc"}}>{k==="study"?"📖 Estudo":k==="exercise"?"💪 Exercício":"🎬 Séries"}</span>
+                  <span style={{color:"#45B7D1",fontWeight:800}}>{fmtT(v)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ):(
+        <div style={{textAlign:"center",color:"#444",padding:20,fontSize:12}}>Clique em um dia com atividade (pontos coloridos) para ver os detalhes</div>
+      )}
+
+      <div style={{background:"#0d0d1c",border:"1px solid #1a1a2e",borderRadius:16,padding:18,marginTop:20}}>
+        <h3 style={{margin:"0 0 14px",fontFamily:"Syne,sans-serif",color:"#fff",fontSize:15}}>🔥 Consistência</h3>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))",gap:10}}>
+          {[{l:"Sequência",v:`${st.user.streak}d`,c:"#F7DC6F",i:"🔥"},{l:"Maior seq.",v:`${st.user.longestStreak||0}d`,c:"#F0A500",i:"⭐"},{l:"Dias ativos",v:Object.keys(amap).length,c:"#4ECDC4",i:"📅"},{l:"XP total",v:st.user.xp,c:"#C39BD3",i:"⚡"}].map(s=>(
+            <div key={s.l} style={{background:"#080814",borderRadius:10,padding:12,textAlign:"center"}}>
+              <div style={{fontSize:20,marginBottom:3}}>{s.i}</div>
+              <div style={{fontWeight:900,fontSize:18,color:s.c}}>{s.v}</div>
+              <div style={{fontSize:10,color:"#555"}}>{s.l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ CATEGORY SECTION
+function CatSec({id,st,setSt,xp$,streak$,checkA,setModal}){
+  const cat=CATS.find(c=>c.id===id);
+  const data=st.categories[id]||{sessions:[]};
+  const sessions=data.sessions||[];
+  const total=sessions.reduce((s,x)=>s+(x.units||1),0);
+  const pct=Math.min(100,(total/cat.totalUnits)*100);
+
+  const [topic,setTopic]=useState("");
+  const [units,setUnits]=useState(1);
+  const [gen,setGen]=useState(false);
+  const [pending,setPending]=useState(null);
+
+  const submit=async()=>{
+    if(!topic.trim()) return;
+    setGen(true);
+    let exercises=[];
+    try{
+      const json=await claude(`User studied "${topic}" in ${cat.label}. Generate 4 practical exercises.
+Return ONLY a JSON array:
+[{"title":"Short exercise title","description":"Full detailed exercise","difficulty":"easy|medium|hard","hint":"Optional hint"}]`);
+      exercises=JSON.parse(json);
+    }catch{}
+    setGen(false);
+    setPending({id:uid(),dateISO:todayISO(),date:toPTBR(todayISO()),topic:topic.trim(),units:parseInt(units)||1,exercises,completedExercises:[],xpEarned:cat.xpPerUnit*(parseInt(units)||1)});
+  };
+
+  const save=()=>{
+    if(!pending) return;
+    setSt(p=>{ const u={...p,categories:{...p.categories,[id]:{...p.categories[id],sessions:[...sessions,pending]}}}; return checkA(u); });
+    xp$(pending.xpEarned,`${cat.label} — ${pending.topic}`);
+    streak$(); setPending(null); setTopic(""); setUnits(1);
+  };
+
+  const toggleEx=(sid,ei)=>{
+    setSt(p=>{
+      const sess=p.categories[id].sessions.map(s=>{
+        if(s.id!==sid) return s;
+        const c2=s.completedExercises||[];
+        return {...s,completedExercises:c2.includes(ei)?c2.filter(x=>x!==ei):[...c2,ei]};
+      });
+      return checkA({...p,categories:{...p.categories,[id]:{...p.categories[id],sessions:sess}}});
+    });
+    xp$(5,"exercício prático ✔");
+  };
+
+  const delSess=sid=>setSt(p=>({...p,categories:{...p.categories,[id]:{...p.categories[id],sessions:sessions.filter(s=>s.id!==sid)}}}));
+
+  const exTemplates={sql:"GROUP BY, HAVING, subconsulta, window function...",python:"list comprehension, decorador, classe, async...",ai:"attention, fine-tuning, RAG, embeddings...",cpa:"renda fixa, fundos, derivativos, câmbio...",driver:"sinalização, preferencial, velocidade...",health:"treino de perna, cardio, alongamento..."};
+
+  return(
+    <div style={{padding:"28px 24px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:22}}>
+        <span style={{fontSize:44}}>{cat.icon}</span>
+        <div><h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:24,fontWeight:900,color:"#fff"}}>{cat.label}</h1><p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>{cat.desc}</p></div>
+      </div>
+
+      {/* Progress */}
+      <div style={{background:"#0d0d1c",border:`1px solid ${cat.color}33`,borderRadius:16,padding:18,marginBottom:20}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
+          <span style={{fontWeight:800,fontSize:16,color:"#fff"}}>{Math.round(pct)}% Concluído</span>
+          <span style={{color:cat.color,fontWeight:800}}>{total} / {cat.totalUnits}</span>
+        </div>
+        <div style={{height:12,background:"#1a1a2e",borderRadius:6,overflow:"hidden",marginBottom:10}}>
+          <div style={{height:"100%",width:`${pct}%`,background:`linear-gradient(90deg,${cat.color},${cat.color}88)`,borderRadius:6,transition:"width .5s"}}/>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
+          {[["✅","Lições",total],["⚡","XP",total*cat.xpPerUnit],["📅","Sessões",sessions.length]].map(([ic,lb,vl])=>(
+            <div key={lb} style={{textAlign:"center",background:"#080814",borderRadius:8,padding:10}}>
+              <div style={{fontSize:16}}>{ic}</div>
+              <div style={{fontWeight:900,fontSize:16,color:cat.color}}>{vl}</div>
+              <div style={{fontSize:10,color:"#555"}}>{lb}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Topic input */}
+      <div style={{background:"#0d0d1c",border:`1px solid ${cat.color}44`,borderRadius:16,padding:20,marginBottom:20}}>
+        <h3 style={{margin:"0 0 4px",color:"#fff",fontFamily:"Syne,sans-serif",fontSize:15}}>🧠 O que você estudou hoje?</h3>
+        <p style={{margin:"0 0 14px",color:"#666",fontSize:12}}>Insira o tópico — a IA vai gerar 4 exercícios práticos para fixar o aprendizado (+5 XP por exercício)</p>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}>
+          <input value={topic} onChange={e=>setTopic(e.target.value)} onKeyDown={e=>e.key==="Enter"&&!gen&&topic.trim()&&submit()}
+            placeholder={`Ex: ${exTemplates[id]||"Digite o tópico estudado..."}`} style={{...I,flex:"1 1 200px"}}/>
+          <input type="number" min={1} value={units} onChange={e=>setUnits(e.target.value)} style={{...I,width:80}} placeholder="Lições"/>
+          <button onClick={submit} disabled={gen||!topic.trim()} style={{...B,background:gen?"#1a1a2e":`linear-gradient(135deg,${cat.color},${cat.color}88)`,color:"#000",minWidth:130,opacity:gen?0.6:1}}>
+            {gen?"⏳ Gerando...":"✅ Registrar"}
+          </button>
+        </div>
+      </div>
+
+      {/* Pending session */}
+      {pending&&(
+        <div style={{background:"#0d0d1c",border:`2px solid ${cat.color}`,borderRadius:16,padding:20,marginBottom:20}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+            <h3 style={{margin:0,color:cat.color,fontFamily:"Syne,sans-serif",fontSize:15}}>✨ {pending.topic}</h3>
+            <span style={{color:"#888",fontSize:12}}>{pending.date} · {pending.units} lição{pending.units>1?"s":""}</span>
+          </div>
+          {pending.exercises.length>0?(
+            <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:16}}>
+              {pending.exercises.map((ex,i)=>(
+                <div key={i} style={{background:"#080814",borderRadius:12,padding:14,border:"1px solid #1a1a2e"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:6}}>
+                    <div style={{fontWeight:800,color:"#fff",fontSize:13}}>Exercício {i+1}: {ex.title}</div>
+                    <span style={{fontSize:10,padding:"2px 7px",borderRadius:8,background:ex.difficulty==="easy"?"#2ECC7122":ex.difficulty==="hard"?"#FF6B6B22":"#F7DC6F22",color:ex.difficulty==="easy"?"#2ECC71":ex.difficulty==="hard"?"#FF6B6B":"#F7DC6F",flexShrink:0,marginLeft:8}}>
+                      {ex.difficulty==="easy"?"Fácil":ex.difficulty==="hard"?"Difícil":"Médio"}
+                    </span>
+                  </div>
+                  <p style={{margin:"0 0 6px",color:"#ccc",fontSize:13,lineHeight:1.6}}>{ex.description}</p>
+                  {ex.hint&&<div style={{fontSize:11,color:"#555",fontStyle:"italic"}}>💡 {ex.hint}</div>}
+                </div>
+              ))}
+            </div>
+          ):<div style={{color:"#666",marginBottom:14,fontSize:13}}>Exercícios não gerados. A sessão será salva mesmo assim.</div>}
+          <div style={{display:"flex",gap:10}}>
+            <button onClick={save} style={{...B,background:"linear-gradient(135deg,#2ECC71,#27AE60)",color:"#000",flex:1}}>💾 Salvar (+{pending.xpEarned} XP)</button>
+            <button onClick={()=>setPending(null)} style={{...B,background:"#1a1a2e",color:"#777"}}>Descartar</button>
+          </div>
+        </div>
+      )}
+
+      {/* History */}
+      {sessions.length>0&&(
+        <div style={{background:"#0d0d1c",border:`1px solid ${cat.color}22`,borderRadius:16,padding:18}}>
+          <h3 style={{margin:"0 0 14px",fontFamily:"Syne,sans-serif",color:"#fff",fontSize:15}}>📚 Histórico ({sessions.length} sessões)</h3>
+          <div style={{display:"flex",flexDirection:"column",gap:10,maxHeight:550,overflowY:"auto"}}>
+            {[...sessions].reverse().map(s=>(
+              <SessCard key={s.id} s={s} cat={cat}
+                onToggleEx={ei=>toggleEx(s.id,ei)}
+                onEdit={()=>setModal({type:"session",data:{...s,_cat:id}})}
+                onDel={()=>delSess(s.id)}/>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SessCard({s,cat,onToggleEx,onEdit,onDel}){
+  const [open,setOpen]=useState(false);
+  const exs=s.exercises||[]; const done=s.completedExercises||[];
+  return(
+    <div style={{background:"#080814",borderRadius:12,border:`1px solid ${cat.color}22`,overflow:"hidden"}}>
+      <div style={{padding:"12px 14px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div style={{flex:1,cursor:exs.length>0?"pointer":"default"}} onClick={()=>exs.length>0&&setOpen(o=>!o)}>
+          <div style={{fontWeight:800,color:"#fff",fontSize:13}}>{s.topic||s.note||"Sessão"}</div>
+          <div style={{fontSize:11,color:"#888"}}>{s.date} · {s.units} lição{s.units>1?"s":""} · +{s.xpEarned} XP</div>
+          {exs.length>0&&<div style={{fontSize:11,color:cat.color,marginTop:2}}>{done.length}/{exs.length} exercícios {open?"▲":"▼"}</div>}
+        </div>
+        <div style={{display:"flex",gap:5}}>
+          <button onClick={onEdit} style={{...B,background:"#1a1a2e44",color:"#888",padding:"5px 9px",fontSize:11}}>✏️</button>
+          <button onClick={onDel}  style={{...B,background:"#FF6B6B22",color:"#FF6B6B",padding:"5px 9px",fontSize:11}}>🗑</button>
+        </div>
+      </div>
+      {open&&exs.length>0&&(
+        <div style={{borderTop:`1px solid ${cat.color}22`,padding:"14px",display:"flex",flexDirection:"column",gap:10}}>
+          {exs.map((ex,i)=>{
+            const d2=done.includes(i);
+            return(
+              <div key={i} style={{background:d2?`${cat.color}12`:"#0d0d1c",borderRadius:10,padding:14,border:`1px solid ${d2?cat.color+"44":"#1a1a2e"}`,display:"flex",gap:10,alignItems:"flex-start"}}>
+                <button onClick={()=>onToggleEx(i)} style={{width:24,height:24,minWidth:24,borderRadius:6,border:`2px solid ${d2?cat.color:"#2a2a44"}`,background:"none",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:d2?cat.color:"#444",fontWeight:900,fontSize:14,flexShrink:0}}>
+                  {d2?"✓":""}
+                </button>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:800,fontSize:13,color:d2?cat.color:"#fff",textDecoration:d2?"line-through":"none",marginBottom:5}}>{ex.title}</div>
+                  <p style={{margin:"0 0 5px",color:d2?"#555":"#bbb",fontSize:13,lineHeight:1.6}}>{ex.description}</p>
+                  {ex.hint&&<div style={{fontSize:11,color:"#444",fontStyle:"italic"}}>💡 {ex.hint}</div>}
+                  {!d2&&<div style={{fontSize:10,color:"#4ECDC4",marginTop:6}}>Marque como concluído para ganhar +5 XP</div>}
+                </div>
+                <span style={{fontSize:10,padding:"2px 7px",borderRadius:6,background:ex.difficulty==="easy"?"#2ECC7118":ex.difficulty==="hard"?"#FF6B6B18":"#F7DC6F18",color:ex.difficulty==="easy"?"#2ECC71":ex.difficulty==="hard"?"#FF6B6B":"#F7DC6F",flexShrink:0}}>
+                  {ex.difficulty==="easy"?"Fácil":ex.difficulty==="hard"?"Difícil":"Médio"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ ENGLISH SECTION
+function EngSec({st,setSt,xp$,toast$,streak$,checkA,setModal}){
+  const cat=CATS[0];
+  const sessions=st.categories.english?.sessions||[];
+  const total=sessions.reduce((s,x)=>s+(x.units||1),0);
+  const pct10k=Math.min(100,(st.ankiCards.length/10000)*100);
+  const pctCat=Math.min(100,(total/cat.totalUnits)*100);
+
+  const [tab,setTab]=useState("study");
+  const [word,setWord]=useState(""); const [genC,setGenC]=useState(false); const [prev,setPrev]=useState(null);
+  const [filt,setFilt]=useState("");
+  const [topic,setTopic]=useState(""); const [units,setUnits]=useState(1); const [genS,setGenS]=useState(false); const [pending,setPending]=useState(null);
+
+  const genCard=async()=>{
+    if(!word.trim()) return; setGenC(true); setPrev(null);
+    try{
+      const json=await claude(`Generate an Anki flashcard for: "${word.trim()}"
+Return ONLY JSON (no markdown):
+{"frontSentence":"Natural sentence using the word","word":"${word.trim()}","phonetic":"IPA phonetics","partOfSpeech":"part of speech","meaning":"Clear English definition","synonyms":["s1","s2","s3"],"translation":"Tradução PT","example2":"Second example"}`);
+      setPrev(JSON.parse(json));
+    }catch{ toast$("❌ Erro ao gerar card","#FF6B6B"); }
+    setGenC(false);
+  };
+
+  const saveCard=()=>{
+    if(!prev) return;
+    setSt(p=>{ const u={...p,ankiCards:[...p.ankiCards,{...prev,id:uid(),dateISO:todayISO(),addedAt:toPTBR(todayISO())}]}; return checkA(u); });
+    xp$(5,"card Anki"); toast$(`✅ "${prev.word}" salvo!`); setWord(""); setPrev(null);
+  };
+
+  const delCard=idx=>setSt(p=>({...p,ankiCards:p.ankiCards.filter((_,i)=>i!==idx)}));
+
+  const submitStudy=async()=>{
+    if(!topic.trim()) return; setGenS(true);
+    let exercises=[];
+    try{
+      const json=await claude(`User studied "${topic}" in English. 4 practical exercises.
+Return ONLY JSON array: [{"title":"...","description":"...","difficulty":"easy|medium|hard","hint":"..."}]`);
+      exercises=JSON.parse(json);
+    }catch{}
+    setGenS(false);
+    setPending({id:uid(),dateISO:todayISO(),date:toPTBR(todayISO()),topic:topic.trim(),units:parseInt(units)||1,exercises,completedExercises:[],xpEarned:cat.xpPerUnit*(parseInt(units)||1)});
+  };
+
+  const saveStudy=()=>{
+    if(!pending) return;
+    setSt(p=>{ const u={...p,categories:{...p.categories,english:{...p.categories.english,sessions:[...sessions,pending]}}}; return checkA(u); });
+    xp$(pending.xpEarned,`Inglês — ${pending.topic}`); streak$(); setPending(null); setTopic(""); setUnits(1);
+  };
+
+  const toggleEx=(sid,ei)=>{
+    setSt(p=>{ const s2=p.categories.english.sessions.map(s=>{ if(s.id!==sid) return s; const c2=s.completedExercises||[]; return {...s,completedExercises:c2.includes(ei)?c2.filter(x=>x!==ei):[...c2,ei]}; }); return checkA({...p,categories:{...p.categories,english:{...p.categories.english,sessions:s2}}}); });
+    xp$(5,"exercício de inglês");
+  };
+
+  const delSess=sid=>setSt(p=>({...p,categories:{...p.categories,english:{...p.categories.english,sessions:sessions.filter(s=>s.id!==sid)}}}));
+
+  const filtered=st.ankiCards.filter(c=>!filt||c.word?.toLowerCase().includes(filt.toLowerCase())||c.translation?.toLowerCase().includes(filt.toLowerCase()));
+
+  return(
+    <div style={{padding:"28px 24px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:20}}>
+        <span style={{fontSize:44}}>🇺🇸</span>
+        <div><h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:24,fontWeight:900,color:"#fff"}}>Inglês</h1><p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>Vocabulário, gramática e Anki cards</p></div>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:20}}>
+        <div style={{background:"#0d0d1c",border:"1px solid #4ECDC433",borderRadius:14,padding:14}}>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+            <span style={{fontSize:12,color:"#888"}}>🎯 Meta 10.000 Cards</span>
+            <span style={{color:"#4ECDC4",fontWeight:800,fontSize:12}}>{st.ankiCards.length}/10k</span>
+          </div>
+          <div style={{height:8,background:"#1a1a2e",borderRadius:4,overflow:"hidden"}}>
+            <div style={{height:"100%",width:`${pct10k}%`,background:"linear-gradient(90deg,#4ECDC4,#45B7D1)",borderRadius:4}}/>
+          </div>
+          <div style={{fontSize:10,color:"#555",marginTop:4}}>{pct10k.toFixed(2)}%</div>
+        </div>
+        <div style={{background:"#0d0d1c",border:"1px solid #4ECDC422",borderRadius:14,padding:14}}>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+            <span style={{fontSize:12,color:"#888"}}>📚 Progresso geral</span>
+            <span style={{color:"#4ECDC4",fontWeight:800,fontSize:12}}>{total}/{cat.totalUnits}</span>
+          </div>
+          <div style={{height:8,background:"#1a1a2e",borderRadius:4,overflow:"hidden"}}>
+            <div style={{height:"100%",width:`${pctCat}%`,background:"#4ECDC4",borderRadius:4}}/>
+          </div>
+          <div style={{fontSize:10,color:"#555",marginTop:4}}>{Math.round(pctCat)}%</div>
+        </div>
+      </div>
+
+      <div style={{display:"flex",gap:8,marginBottom:20,flexWrap:"wrap"}}>
+        {[["study","🧠 Estudar"],["generator","🤖 Gerar Card"],["library","📚 Biblioteca"]].map(([id2,lbl])=>(
+          <button key={id2} onClick={()=>setTab(id2)} style={{padding:"9px 16px",borderRadius:10,border:`1px solid ${tab===id2?"#4ECDC4":"#1a1a2e"}`,background:tab===id2?"#4ECDC422":"#0d0d1c",color:tab===id2?"#4ECDC4":"#666",fontWeight:800,cursor:"pointer",fontFamily:"Nunito,sans-serif",fontSize:13}}>{lbl}</button>
+        ))}
+      </div>
+
+      {tab==="study"&&(
+        <>
+          <div style={{background:"#0d0d1c",border:"1px solid #4ECDC433",borderRadius:16,padding:20,marginBottom:16}}>
+            <h3 style={{margin:"0 0 4px",color:"#fff",fontFamily:"Syne,sans-serif",fontSize:15}}>🧠 O que estudou em inglês?</h3>
+            <p style={{margin:"0 0 12px",color:"#666",fontSize:12}}>Gramática, expressão, podcast, aula... a IA gera exercícios práticos</p>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+              <input value={topic} onChange={e=>setTopic(e.target.value)} placeholder="Ex: Past Perfect, Phrasal Verbs, Modal Verbs..." style={{...I,flex:"1 1 200px"}}/>
+              <input type="number" min={1} value={units} onChange={e=>setUnits(e.target.value)} style={{...I,width:80}}/>
+              <button onClick={submitStudy} disabled={genS||!topic.trim()} style={{...B,background:genS?"#1a1a2e":"linear-gradient(135deg,#4ECDC4,#45B7D1)",color:"#000",minWidth:130,opacity:genS?0.6:1}}>
+                {genS?"⏳ Gerando...":"✅ Registrar"}
+              </button>
+            </div>
+          </div>
+          {pending&&(
+            <div style={{background:"#0d0d1c",border:"2px solid #4ECDC4",borderRadius:16,padding:20,marginBottom:16}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}>
+                <h3 style={{margin:0,color:"#4ECDC4",fontFamily:"Syne,sans-serif",fontSize:15}}>✨ {pending.topic}</h3>
+                <span style={{color:"#888",fontSize:11}}>{pending.date}</span>
+              </div>
+              {pending.exercises.map((ex,i)=>(
+                <div key={i} style={{background:"#080814",borderRadius:10,padding:14,marginBottom:8,border:"1px solid #1a1a2e"}}>
+                  <div style={{fontWeight:800,color:"#fff",fontSize:13,marginBottom:4}}>Ex {i+1}: {ex.title}</div>
+                  <p style={{margin:"0 0 4px",color:"#ccc",fontSize:13,lineHeight:1.6}}>{ex.description}</p>
+                  {ex.hint&&<div style={{fontSize:11,color:"#555",fontStyle:"italic"}}>💡 {ex.hint}</div>}
+                </div>
+              ))}
+              <div style={{display:"flex",gap:8,marginTop:12}}>
+                <button onClick={saveStudy} style={{...B,background:"linear-gradient(135deg,#2ECC71,#27AE60)",color:"#000",flex:1}}>💾 Salvar (+{pending.xpEarned} XP)</button>
+                <button onClick={()=>setPending(null)} style={{...B,background:"#1a1a2e",color:"#777"}}>Descartar</button>
+              </div>
+            </div>
+          )}
+          {sessions.length>0&&(
+            <div style={{background:"#0d0d1c",border:"1px solid #4ECDC422",borderRadius:16,padding:18}}>
+              <h3 style={{margin:"0 0 12px",fontFamily:"Syne,sans-serif",color:"#fff",fontSize:15}}>Histórico</h3>
+              <div style={{display:"flex",flexDirection:"column",gap:10,maxHeight:480,overflowY:"auto"}}>
+                {[...sessions].reverse().map(s=>(
+                  <SessCard key={s.id} s={s} cat={cat} onToggleEx={ei=>toggleEx(s.id,ei)}
+                    onEdit={()=>setModal({type:"session",data:{...s,_cat:"english"}})}
+                    onDel={()=>delSess(s.id)}/>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {tab==="generator"&&(
+        <>
+          <div style={{background:"#0d0d1c",border:"1px solid #4ECDC433",borderRadius:16,padding:20,marginBottom:16}}>
+            <h3 style={{margin:"0 0 12px",color:"#fff",fontFamily:"Syne,sans-serif",fontSize:15}}>Gerar Card com IA</h3>
+            <div style={{display:"flex",gap:8,marginBottom:10}}>
+              <input value={word} onChange={e=>setWord(e.target.value)} onKeyDown={e=>e.key==="Enter"&&!genC&&genCard()}
+                placeholder="Palavra ou frase... ex: serendipity, to give up, nevertheless" style={{...I,flex:1}}/>
+              <button onClick={genCard} disabled={genC||!word.trim()} style={{...B,background:genC?"#1a1a2e":"linear-gradient(135deg,#4ECDC4,#45B7D1)",color:"#000",minWidth:100,opacity:genC?0.6:1}}>
+                {genC?"⏳":"⚡ Gerar"}
+              </button>
+            </div>
+          </div>
+          {prev&&(
+            <div style={{background:"#0d0d1c",border:"2px solid #4ECDC4",borderRadius:16,padding:20,marginBottom:16}}>
+              <h3 style={{margin:"0 0 16px",color:"#4ECDC4",fontFamily:"Syne,sans-serif",fontSize:15}}>Preview do Card</h3>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+                <div style={{background:"#070e0e",border:"1px solid #4ECDC4",borderRadius:12,padding:16}}>
+                  <div style={{fontSize:10,color:"#4ECDC488",fontWeight:800,marginBottom:8,textTransform:"uppercase",letterSpacing:1}}>🃏 Frente</div>
+                  <div style={{fontSize:16,color:"#fff",fontWeight:700,lineHeight:1.5}}>{prev.frontSentence}</div>
+                </div>
+                <div style={{background:"#0e0d07",border:"1px solid #F7DC6F",borderRadius:12,padding:16}}>
+                  <div style={{fontSize:10,color:"#F7DC6F88",fontWeight:800,marginBottom:8,textTransform:"uppercase",letterSpacing:1}}>🃏 Verso</div>
+                  <div style={{marginBottom:6}}><span style={{color:"#F7DC6F",fontWeight:900,fontSize:17}}>{prev.word}</span><span style={{color:"#888",fontSize:12,marginLeft:8}}>{prev.phonetic}</span></div>
+                  <div style={{fontSize:12,color:"#ccc",marginBottom:4}}><b style={{color:"#F7DC6F"}}>PT:</b> {prev.translation}</div>
+                  <div style={{fontSize:12,color:"#ccc",marginBottom:4}}><b style={{color:"#F7DC6F"}}>Sig:</b> {prev.meaning}</div>
+                  {prev.synonyms?.length>0&&<div style={{fontSize:12,color:"#ccc",marginBottom:4}}><b style={{color:"#F7DC6F"}}>Sin:</b> {prev.synonyms.join(", ")}</div>}
+                  <div style={{fontSize:11,color:"#555",fontStyle:"italic",borderTop:"1px solid #2a2a10",paddingTop:6,marginTop:4}}>{prev.example2}</div>
+                </div>
+              </div>
+              <div style={{display:"flex",gap:8,marginTop:12}}>
+                <button onClick={saveCard} style={{...B,background:"linear-gradient(135deg,#2ECC71,#27AE60)",color:"#000",flex:1}}>💾 Salvar no Anki (+5 XP)</button>
+                <button onClick={()=>{setPrev(null);setWord("");}} style={{...B,background:"#1a1a2e",color:"#777"}}>✕</button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {tab==="library"&&(
+        <div style={{background:"#0d0d1c",border:"1px solid #4ECDC422",borderRadius:16,padding:18}}>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}>
+            <h3 style={{margin:0,color:"#fff",fontFamily:"Syne,sans-serif",fontSize:15}}>Biblioteca ({st.ankiCards.length})</h3>
+          </div>
+          <input value={filt} onChange={e=>setFilt(e.target.value)} placeholder="🔍 Buscar palavra ou tradução..." style={{...I,width:"100%",marginBottom:12}}/>
+          {filtered.length===0?<div style={{textAlign:"center",color:"#444",padding:28}}>{st.ankiCards.length===0?"Nenhum card ainda!":"Não encontrado."}</div>:(
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:8,maxHeight:480,overflowY:"auto"}}>
+              {filtered.map((c,i)=>(
+                <div key={i} style={{background:"#080814",border:"1px solid #1a1a2e",borderRadius:10,padding:12}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:3}}>
+                    <span style={{color:"#4ECDC4",fontWeight:800,fontSize:14}}>{c.word}</span>
+                    <div style={{display:"flex",gap:3}}>
+                      <button onClick={()=>setModal({type:"anki",data:{...c,_idx:i}})} style={{...B,background:"#1a1a2e44",color:"#888",padding:"3px 6px",fontSize:10}}>✏️</button>
+                      <button onClick={()=>delCard(i)} style={{...B,background:"#FF6B6B18",color:"#FF6B6B",padding:"3px 6px",fontSize:10}}>🗑</button>
+                    </div>
+                  </div>
+                  <div style={{color:"#666",fontSize:11,marginBottom:3}}>{c.phonetic}</div>
+                  <div style={{color:"#ccc",fontSize:13,fontWeight:600}}>{c.translation}</div>
+                  {c.synonyms?.length>0&&<div style={{color:"#444",fontSize:10,marginTop:2}}>≈ {c.synonyms.slice(0,2).join(", ")}</div>}
+                  <div style={{fontSize:9,color:"#333",marginTop:3}}>{c.addedAt}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ FINANCE
+function FinSec({st,setSt,xp$,toast$,setModal}){
+  const [tab,setTab]=useState("add");
+  const [f,setF]=useState({desc:"",amount:"",type:"expense",category:"Outros"});
+  const [g,setG]=useState({name:"",target:""});
+  const [dep,setDep]=useState({id:null,amount:""});
+  const fin=st.finance;
+  const income =fin.transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+  const expense=fin.transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+  const TX_CATS=["Alimentação","Transporte","Moradia","Saúde","Educação","Lazer","Investimentos","Salário","Freelance","Outros"];
+
+  const addTx=()=>{
+    const amt=parseFloat(f.amount); if(!f.desc||!amt) return;
+    setSt(p=>({...p,finance:{...p.finance,transactions:[...p.finance.transactions,{id:uid(),dateISO:todayISO(),...f,amount:amt,date:toPTBR(todayISO())}]}}));
+    xp$(5,"transação"); setF({desc:"",amount:"",type:"expense",category:"Outros"});
+  };
+  const delTx=id=>setSt(p=>({...p,finance:{...p.finance,transactions:p.finance.transactions.filter(t=>t.id!==id)}}));
+  const addGoal=()=>{
+    if(!g.name||!g.target) return;
+    setSt(p=>({...p,finance:{...p.finance,goals:[...p.finance.goals,{id:uid(),name:g.name,target:parseFloat(g.target),current:0,dateISO:todayISO()}]}}));
+    xp$(10,"meta criada"); setG({name:"",target:""});
+  };
+  const delGoal=id=>setSt(p=>({...p,finance:{...p.finance,goals:p.finance.goals.filter(g2=>g2.id!==id)}}));
+  const depositGoal=gid=>{
+    const amt=parseFloat(dep.amount); if(!amt) return;
+    setSt(p=>{
+      const goals=p.finance.goals.map(g2=>g2.id===gid?{...g2,current:Math.min(g2.target,g2.current+amt)}:g2);
+      const hit=goals.find(g2=>g2.id===gid&&g2.current>=g2.target);
+      if(hit) setTimeout(()=>toast$(`🎉 Meta "${hit.name}" atingida!`,"#2ECC71"),400);
+      return {...p,finance:{...p.finance,goals}};
+    });
+    xp$(15,"depósito na meta"); setDep({id:null,amount:""});
+  };
+  const byCat={};
+  fin.transactions.filter(t=>t.type==="expense").forEach(t=>{byCat[t.category]=(byCat[t.category]||0)+t.amount;});
+
+  return(
+    <div style={{padding:"28px 24px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:20}}>
+        <span style={{fontSize:44}}>💰</span>
+        <div><h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:24,fontWeight:900,color:"#fff"}}>Finanças</h1><p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>Controle total do seu dinheiro</p></div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:12,marginBottom:20}}>
+        {[{l:"Receitas",v:income,c:"#2ECC71",i:"📈"},{l:"Despesas",v:expense,c:"#FF6B6B",i:"📉"},{l:"Saldo",v:income-expense,c:(income-expense)>=0?"#2ECC71":"#FF6B6B",i:"💳"},{l:"Metas",v:fin.goals.length,c:"#F7DC6F",i:"🎯",raw:1}].map(s=>(
+          <div key={s.l} style={{background:"#0d0d1c",border:`1px solid ${s.c}33`,borderRadius:12,padding:14}}>
+            <div style={{fontSize:24,marginBottom:4}}>{s.i}</div>
+            <div style={{fontWeight:900,fontSize:17,color:s.c}}>{s.raw?s.v:fmtR(s.v)}</div>
+            <div style={{fontSize:11,color:"#555"}}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{display:"flex",gap:8,marginBottom:18,flexWrap:"wrap"}}>
+        {[["add","➕ Adicionar"],["goals","🎯 Metas"],["tx","💳 Extrato"]].map(([id2,lbl])=>(
+          <button key={id2} onClick={()=>setTab(id2)} style={{padding:"9px 16px",borderRadius:10,border:`1px solid ${tab===id2?"#2ECC71":"#1a1a2e"}`,background:tab===id2?"#2ECC7122":"#0d0d1c",color:tab===id2?"#2ECC71":"#666",fontWeight:800,cursor:"pointer",fontFamily:"Nunito,sans-serif",fontSize:13}}>{lbl}</button>
+        ))}
+      </div>
+
+      {tab==="add"&&(
+        <div style={{background:"#0d0d1c",border:"1px solid #2ECC7133",borderRadius:16,padding:20}}>
+          <h3 style={{margin:"0 0 14px",color:"#fff",fontFamily:"Syne,sans-serif",fontSize:15}}>Nova Transação</h3>
+          <div style={{display:"grid",gridTemplateColumns:"2fr 1fr",gap:8,marginBottom:8}}>
+            <input placeholder="Descrição" value={f.desc} onChange={e=>setF({...f,desc:e.target.value})} style={{...I}}/>
+            <input placeholder="Valor R$" type="number" value={f.amount} onChange={e=>setF({...f,amount:e.target.value})} style={{...I}}/>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
+            <select value={f.type} onChange={e=>setF({...f,type:e.target.value})} style={{...I}}><option value="income">📈 Receita</option><option value="expense">📉 Despesa</option></select>
+            <select value={f.category} onChange={e=>setF({...f,category:e.target.value})} style={{...I}}>{TX_CATS.map(c=><option key={c}>{c}</option>)}</select>
+          </div>
+          <button onClick={addTx} style={{...B,background:"linear-gradient(135deg,#2ECC71,#27AE60)",color:"#000",width:"100%"}}>➕ Adicionar</button>
+          {Object.keys(byCat).length>0&&(
+            <div style={{marginTop:20}}>
+              <div style={{fontSize:12,fontWeight:800,color:"#777",marginBottom:10}}>GASTOS POR CATEGORIA</div>
+              {Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([cat2,v])=>(
+                <div key={cat2} style={{display:"flex",justifyContent:"space-between",padding:"7px 0",borderBottom:"1px solid #1a1a2e"}}>
+                  <span style={{color:"#ccc",fontSize:13}}>{cat2}</span>
+                  <span style={{color:"#FF6B6B",fontWeight:800,fontSize:13}}>{fmtR(v)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab==="goals"&&(
+        <>
+          <div style={{background:"#0d0d1c",border:"1px solid #2ECC7133",borderRadius:16,padding:20,marginBottom:14}}>
+            <h3 style={{margin:"0 0 12px",color:"#fff",fontFamily:"Syne,sans-serif",fontSize:15}}>Nova Meta de Poupança</h3>
+            <div style={{display:"flex",gap:8,marginBottom:10}}>
+              <input placeholder="Nome (ex: Viagem, Carro...)" value={g.name} onChange={e=>setG({...g,name:e.target.value})} style={{...I,flex:2}}/>
+              <input placeholder="Alvo R$" type="number" value={g.target} onChange={e=>setG({...g,target:e.target.value})} style={{...I,flex:1}}/>
+            </div>
+            <button onClick={addGoal} style={{...B,background:"linear-gradient(135deg,#2ECC71,#27AE60)",color:"#000"}}>🎯 Criar Meta</button>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:12}}>
+            {fin.goals.map(g2=>{
+              const p2=Math.min(100,(g2.current/g2.target)*100);
+              const done=g2.current>=g2.target;
+              return(
+                <div key={g2.id} style={{background:"#0d0d1c",border:`1px solid ${done?"#F7DC6F33":"#2ECC7133"}`,borderRadius:14,padding:16}}>
+                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+                    <div style={{fontWeight:800,color:"#fff",fontSize:14}}>{done?"🏆 ":""}{g2.name}</div>
+                    <div style={{display:"flex",gap:4}}>
+                      <button onClick={()=>setModal({type:"goal",data:{...g2}})} style={{...B,background:"#1a1a2e44",color:"#888",padding:"4px 7px",fontSize:11}}>✏️</button>
+                      <button onClick={()=>delGoal(g2.id)} style={{...B,background:"#FF6B6B18",color:"#FF6B6B",padding:"4px 7px",fontSize:11}}>🗑</button>
+                    </div>
+                  </div>
+                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}>
+                    <span style={{color:"#2ECC71",fontWeight:800}}>{fmtR(g2.current)}</span>
+                    <span style={{color:"#888",fontSize:12}}>de {fmtR(g2.target)}</span>
+                  </div>
+                  <div style={{height:7,background:"#1a1a2e",borderRadius:4,overflow:"hidden",marginBottom:8}}>
+                    <div style={{height:"100%",width:`${p2}%`,background:done?"linear-gradient(90deg,#F7DC6F,#F0A500)":"linear-gradient(90deg,#2ECC71,#27AE60)",borderRadius:4}}/>
+                  </div>
+                  <div style={{fontSize:11,color:"#666",marginBottom:10}}>{p2.toFixed(1)}% · Falta {fmtR(g2.target-g2.current)}</div>
+                  {!done&&(
+                    <div style={{display:"flex",gap:8}}>
+                      <input type="number" placeholder="Depositar R$" value={dep.id===g2.id?dep.amount:""} onChange={e=>setDep({id:g2.id,amount:e.target.value})} style={{...I,flex:1}}/>
+                      <button onClick={()=>depositGoal(g2.id)} style={{...B,background:"#2ECC7118",color:"#2ECC71",border:"1px solid #2ECC7144",padding:"8px 12px"}}>➕</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {fin.goals.length===0&&<div style={{color:"#444",padding:16}}>Nenhuma meta criada.</div>}
+          </div>
+        </>
+      )}
+
+      {tab==="tx"&&(
+        <div style={{background:"#0d0d1c",border:"1px solid #2ECC7122",borderRadius:16,padding:18}}>
+          <h3 style={{margin:"0 0 12px",color:"#fff",fontFamily:"Syne,sans-serif",fontSize:15}}>Extrato ({fin.transactions.length})</h3>
+          <div style={{maxHeight:500,overflowY:"auto",display:"flex",flexDirection:"column",gap:7}}>
+            {[...fin.transactions].reverse().map(t=>(
+              <div key={t.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 14px",background:"#080814",borderRadius:10,border:`1px solid ${t.type==="income"?"#2ECC7133":"#FF6B6B33"}`}}>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:700,color:"#fff",fontSize:13}}>{t.desc}</div>
+                  <div style={{fontSize:11,color:"#666"}}>{t.date} · {t.category}</div>
+                </div>
+                <div style={{display:"flex",alignItems:"center",gap:7}}>
+                  <span style={{fontWeight:900,color:t.type==="income"?"#2ECC71":"#FF6B6B",fontSize:13}}>{t.type==="income"?"+ ":"- "}{fmtR(t.amount)}</span>
+                  <button onClick={()=>setModal({type:"tx",data:{...t}})} style={{...B,background:"#1a1a2e44",color:"#888",padding:"4px 7px",fontSize:10}}>✏️</button>
+                  <button onClick={()=>delTx(t.id)} style={{...B,background:"#FF6B6B18",color:"#FF6B6B",padding:"4px 7px",fontSize:10}}>🗑</button>
+                </div>
+              </div>
+            ))}
+            {fin.transactions.length===0&&<div style={{color:"#444",padding:16}}>Nenhuma transação.</div>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ TIMERS
+function TimerSec({st,setSt,xp$,toast$,setModal}){
+  const TMS=[
+    {key:"study",   icon:"📖", label:"Estudo",          c:"#45B7D1", hasSeries:false},
+    {key:"exercise",icon:"💪", label:"Exercício",        c:"#FF6B6B", hasSeries:false},
+    {key:"series",  icon:"🎬", label:"Séries em Inglês", c:"#C39BD3", hasSeries:true},
+  ];
+  const [run,setRun]=useState({study:false,exercise:false,series:false});
+  const [el,setEl]=useState({study:0,exercise:0,series:0});
+  const ivs=useRef({});
+  const [mn,setMn]=useState({study:"",exercise:"",series:""});
+  const [seriesName,setSeriesName]=useState("");
+  const [manSeriesName,setManSeriesName]=useState("");
+  const [seriesTab,setSeriesTab]=useState("tracker");
+
+  const toggle=k=>{
+    if(run[k]){
+      clearInterval(ivs.current[k]); setRun(r=>({...r,[k]:false}));
+      const s=el[k];
+      const sn = k==="series" ? seriesName.trim() : "";
+      if(s>0){
+        setSt(p=>({...p,
+          timers:{...p.timers,[k]:(p.timers[k]||0)+s},
+          timerLog:[...(p.timerLog||[]),{
+            key:k, secs:s, dateISO:todayISO(),
+            date:toPTBR(todayISO()), time:new Date().toLocaleTimeString("pt-BR"),
+            seriesName: sn
+          }]
+        }));
+        xp$(Math.floor(s/60), sn ? `${sn} (séries)` : TMS.find(t=>t.key===k).label);
+      }
+      setEl(e=>({...e,[k]:0}));
+    } else {
+      setRun(r=>({...r,[k]:true}));
+      ivs.current[k]=setInterval(()=>setEl(e=>({...e,[k]:e[k]+1})),1000);
+    }
+  };
+  useEffect(()=>()=>Object.values(ivs.current).forEach(clearInterval),[]);
+
+  const addMan=k=>{
+    const m=parseInt(mn[k]); if(!m||m<=0) return;
+    const sn = k==="series" ? manSeriesName.trim() : "";
+    setSt(p=>({...p,
+      timers:{...p.timers,[k]:(p.timers[k]||0)+m*60},
+      timerLog:[...(p.timerLog||[]),{
+        key:k, secs:m*60, dateISO:todayISO(),
+        date:toPTBR(todayISO()), manual:true,
+        seriesName: sn
+      }]
+    }));
+    xp$(m, sn ? `${sn} (manual)` : `${TMS.find(t=>t.key===k).label} (manual)`);
+    setMn(x=>({...x,[k]:""}));
+    if(k==="series") setManSeriesName("");
+  };
+  const delLog=idx=>setSt(p=>({...p,timerLog:p.timerLog.filter((_,i)=>i!==idx)}));
+
+  // Compute series stats grouped by show name
+  const seriesLogs=(st.timerLog||[]).filter(l=>l.key==="series");
+  const seriesByName={};
+  seriesLogs.forEach(l=>{
+    const n=l.seriesName||"(sem nome)";
+    if(!seriesByName[n]) seriesByName[n]={name:n,secs:0,sessions:0};
+    seriesByName[n].secs+=l.secs;
+    seriesByName[n].sessions++;
+  });
+  const seriesList=Object.values(seriesByName).sort((a,b)=>b.secs-a.secs);
+
+  return(
+    <div style={{padding:"28px 24px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:26}}>
+        <span style={{fontSize:44}}>⏱️</span>
+        <div><h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:24,fontWeight:900,color:"#fff"}}>Cronômetros</h1><p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>Registre suas horas de estudo, exercício e séries em inglês</p></div>
+      </div>
+
+      {/* ─ Timers Cards ─ */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:18,marginBottom:28}}>
+        {TMS.map(t=>(
+          <div key={t.key} style={{background:"#0d0d1c",border:`1px solid ${t.c}33`,borderRadius:18,padding:20}}>
+            <div style={{textAlign:"center",marginBottom:10}}>
+              <div style={{fontSize:34,marginBottom:3}}>{t.icon}</div>
+              <div style={{fontFamily:"Syne,sans-serif",fontWeight:800,fontSize:15,color:"#fff"}}>{t.label}</div>
+            </div>
+
+            {/* Series name input (only for series timer) */}
+            {t.hasSeries&&(
+              <div style={{marginBottom:10}}>
+                <input value={seriesName} onChange={e=>setSeriesName(e.target.value)}
+                  placeholder="Nome da série... ex: Breaking Bad"
+                  style={{...I,fontSize:12}}/>
+              </div>
+            )}
+
+            <div style={{textAlign:"center",marginBottom:14}}>
+              <div style={{fontFamily:"Syne,sans-serif",fontSize:40,fontWeight:900,color:run[t.key]?t.c:"#fff",letterSpacing:2}}>{fmtT(el[t.key])}</div>
+              {t.hasSeries&&seriesName&&run[t.key]&&<div style={{fontSize:11,color:t.c,marginTop:2}}>▶ {seriesName}</div>}
+              <div style={{fontSize:10,color:"#444",marginTop:2}}>sessão atual</div>
+            </div>
+
+            <button onClick={()=>toggle(t.key)} style={{...B,width:"100%",fontSize:13,background:run[t.key]?"linear-gradient(135deg,#FF6B6B,#c0392b)":`linear-gradient(135deg,${t.c},${t.c}99)`,color:"#000",marginBottom:12}}>
+              {run[t.key]?"⏹ Parar e Salvar":"▶ Iniciar"}
+            </button>
+
+            <div style={{borderTop:"1px solid #1a1a2e",paddingTop:12}}>
+              <div style={{fontSize:11,color:"#666",marginBottom:3}}>Total acumulado</div>
+              <div style={{fontWeight:900,fontSize:18,color:t.c,marginBottom:10}}>{fmtT(st.timers[t.key]||0)}</div>
+              <div style={{fontSize:11,color:"#666",marginBottom:6}}>Adicionar manualmente (min)</div>
+              {t.hasSeries&&(
+                <input value={manSeriesName} onChange={e=>setManSeriesName(e.target.value)}
+                  placeholder="Nome da série (opcional)"
+                  style={{...I,fontSize:12,marginBottom:8}}/>
+              )}
+              <div style={{display:"flex",gap:7}}>
+                <input type="number" placeholder="min" value={mn[t.key]}
+                  onChange={e=>setMn(x=>({...x,[t.key]:e.target.value}))}
+                  style={{...I,flex:1}}/>
+                <button onClick={()=>addMan(t.key)} style={{...B,background:`${t.c}18`,color:t.c,border:`1px solid ${t.c}44`,padding:"8px 12px"}}>➕</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ─ Series tracker panel ─ */}
+      {seriesList.length>0&&(
+        <div style={{background:"#0d0d1c",border:"1px solid #C39BD333",borderRadius:16,padding:20,marginBottom:20}}>
+          <h3 style={{margin:"0 0 14px",fontFamily:"Syne,sans-serif",color:"#C39BD3",fontSize:15}}>🎬 Séries Assistidas</h3>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:10}}>
+            {seriesList.map(s=>{
+              const h=Math.floor(s.secs/3600);
+              const m=Math.floor((s.secs%3600)/60);
+              return(
+                <div key={s.name} style={{background:"#080814",borderRadius:12,padding:14,border:"1px solid #C39BD322"}}>
+                  <div style={{fontWeight:800,color:"#fff",fontSize:13,marginBottom:4}}>{s.name}</div>
+                  <div style={{color:"#C39BD3",fontWeight:900,fontSize:17}}>{h>0?`${h}h ${String(m).padStart(2,"0")}m`:`${m}m`}</div>
+                  <div style={{fontSize:11,color:"#555",marginTop:3}}>{s.sessions} sessão{s.sessions>1?"s":""}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ─ Full history ─ */}
+      {(st.timerLog||[]).length>0&&(
+        <div style={{background:"#0d0d1c",border:"1px solid #1a1a2e",borderRadius:16,padding:18}}>
+          <h3 style={{margin:"0 0 12px",fontFamily:"Syne,sans-serif",color:"#fff",fontSize:15}}>Histórico Completo</h3>
+          <div style={{maxHeight:320,overflowY:"auto",display:"flex",flexDirection:"column",gap:7}}>
+            {[...(st.timerLog||[])].reverse().map((log,i)=>{
+              const t=TMS.find(x=>x.key===log.key);
+              const realIdx=(st.timerLog||[]).length-1-i;
+              return(
+                <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"10px 12px",background:"#080814",borderRadius:10,border:"1px solid #1a1a2e"}}>
+                  <div style={{display:"flex",alignItems:"center",gap:10,flex:1,minWidth:0}}>
+                    <span style={{fontSize:16,flexShrink:0}}>{t?.icon}</span>
+                    <div style={{minWidth:0}}>
+                      <div style={{fontWeight:700,color:"#fff",fontSize:12}}>
+                        {log.seriesName ? `🎬 ${log.seriesName}` : t?.label}
+                        {log.manual?" (manual)":""}
+                      </div>
+                      <div style={{fontSize:10,color:"#555"}}>{log.date}{log.time&&` · ${log.time}`}</div>
+                    </div>
+                  </div>
+                  <div style={{display:"flex",alignItems:"center",gap:7,flexShrink:0}}>
+                    <span style={{color:t?.c,fontWeight:800,fontSize:13}}>{fmtT(log.secs)}</span>
+                    <button onClick={()=>setModal({type:"tlog",data:{...log,_idx:realIdx}})} style={{...B,background:"#1a1a2e44",color:"#888",padding:"4px 7px",fontSize:10}}>✏️</button>
+                    <button onClick={()=>delLog(realIdx)} style={{...B,background:"#FF6B6B18",color:"#FF6B6B",padding:"4px 7px",fontSize:10}}>🗑</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ DASHBOARD
+function Dashboard({st,setSt,xp$,toast$,streak$,setSec}){
+  const lv=getLvl(st.user.xp);
+  return(
+    <div style={{padding:"28px 24px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:22,flexWrap:"wrap",gap:10}}>
+        <div><h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:26,fontWeight:900,color:"#fff"}}>Bom dia! 👋</h1><p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>{XP_LVL-(st.user.xp%XP_LVL)} XP para o nível {lv+1}</p></div>
+        <button onClick={streak$} style={{...B,background:"linear-gradient(135deg,#4ECDC4,#45B7D1)",color:"#000",fontSize:13}}>✅ Check-in Diário</button>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:10,marginBottom:22}}>
+        {[["⚡","XP",st.user.xp,"#4ECDC4"],["🔥","Streak",`${st.user.streak}d`,"#F7DC6F"],["🏆","Nível",lv,"#C39BD3"],["🪙","Moedas",st.coins||0,"#FFD700"],["📚","Cards",st.ankiCards.length,"#96CEB4"],["⏱️","Estudo",fmtT(st.timers.study),"#45B7D1"]].map(([i,l,v,c])=>(
+          <div key={l} style={{background:"#0d0d1c",border:`1px solid ${c}33`,borderRadius:12,padding:"12px 10px"}}>
+            <div style={{fontSize:20,marginBottom:3}}>{i}</div><div style={{fontWeight:900,fontSize:17,color:c}}>{v}</div><div style={{fontSize:10,color:"#555"}}>{l}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{background:"#0d0d1c",border:"1px solid #1a1a2e",borderRadius:12,padding:16,marginBottom:22}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:7}}>
+          <span style={{fontWeight:800,color:"#fff",fontSize:14}}>Nível {lv}</span>
+          <span style={{color:"#888",fontSize:12}}>{st.user.xp%XP_LVL}/{XP_LVL} XP</span>
+        </div>
+        <div style={{height:9,background:"#1a1a2e",borderRadius:5,overflow:"hidden"}}>
+          <div style={{height:"100%",width:`${getLvlPct(st.user.xp)}%`,background:"linear-gradient(90deg,#4ECDC4,#45B7D1,#C39BD3)",borderRadius:5,transition:"width .5s"}}/>
+        </div>
+      </div>
+      <h2 style={{margin:"0 0 12px",fontFamily:"Syne,sans-serif",fontSize:16,fontWeight:800,color:"#fff"}}>Categorias</h2>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))",gap:10,marginBottom:24}}>
+        {CATS.map(c=>{
+          const sess=(st.categories[c.id]?.sessions||[]);
+          const done=sess.reduce((s,x)=>s+(x.units||1),0);
+          const p2=Math.min(100,(done/c.totalUnits)*100);
+          return(
+            <button key={c.id} onClick={()=>setSec(c.id)} style={{background:"#0d0d1c",border:`1px solid ${c.color}22`,borderRadius:12,padding:14,textAlign:"left",cursor:"pointer",color:"inherit",fontFamily:"Nunito,sans-serif",transition:"border-color .15s"}}
+              onMouseEnter={e=>e.currentTarget.style.borderColor=c.color}
+              onMouseLeave={e=>e.currentTarget.style.borderColor=`${c.color}22`}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:6}}><span style={{fontSize:24}}>{c.icon}</span><span style={{fontSize:11,color:c.color,fontWeight:800,background:`${c.color}22`,padding:"2px 7px",borderRadius:10}}>{Math.round(p2)}%</span></div>
+              <div style={{fontWeight:800,fontSize:13,color:"#fff",marginBottom:2}}>{c.label}</div>
+              <div style={{fontSize:10,color:"#555",marginBottom:7}}>{c.desc}</div>
+              <div style={{height:4,background:"#1a1a2e",borderRadius:3,overflow:"hidden"}}>
+                <div style={{height:"100%",width:`${p2}%`,background:c.color,borderRadius:3}}/>
+              </div>
+              <div style={{fontSize:10,color:"#444",marginTop:4}}>{done}/{c.totalUnits}</div>
+            </button>
+          );
+        })}
+      </div>
+      <h2 style={{margin:"0 0 12px",fontFamily:"Syne,sans-serif",fontSize:16,fontWeight:800,color:"#fff"}}>Horas</h2>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10}}>
+        {[{k:"study",i:"📖",l:"Estudo",c:"#45B7D1"},{k:"exercise",i:"💪",l:"Exercício",c:"#FF6B6B"},{k:"series",i:"🎬",l:"Séries (EN)",c:"#C39BD3"}].map(t=>(
+          <div key={t.k} style={{background:"#0d0d1c",border:`1px solid ${t.c}33`,borderRadius:12,padding:13}}>
+            <div style={{fontSize:24,marginBottom:4}}>{t.i}</div>
+            <div style={{fontWeight:900,fontSize:17,color:t.c}}>{fmtT(st.timers[t.k]||0)}</div>
+            <div style={{fontSize:10,color:"#555"}}>{t.l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+// ═══════════════════════════════════════════════════════ SHOP SECTION
+function ShopSec({st,setSt,toast$,coins$}){
+  const coins = st.coins || 0;
+  const milestones = st.milestones || [];
+  const rewards = st.shop?.rewards || [];
+  const purchases = st.shop?.purchases || [];
+
+  const [tab,setTab] = useState("shop");
+  const [form,setForm] = useState({name:"",icon:"🎁",coins:"",category:"other",notes:""});
+  const [editIdx,setEditIdx] = useState(null);
+  const [confBuy,setConfBuy] = useState(null); // reward to confirm purchase
+
+  // Add or edit reward
+  const saveReward = () => {
+    if(!form.name.trim()||!form.coins) return;
+    const r={id:uid(),name:form.name.trim(),icon:form.icon||"🎁",coins:parseInt(form.coins),category:form.category,notes:form.notes.trim(),createdAt:toPTBR(todayISO())};
+    if(editIdx!==null){
+      setSt(p=>({...p,shop:{...p.shop,rewards:p.shop.rewards.map((x,i)=>i===editIdx?r:x)}}));
+      setEditIdx(null);
+    } else {
+      setSt(p=>({...p,shop:{...p.shop,rewards:[...(p.shop?.rewards||[]),r]}}));
+    }
+    toast$(`✅ Recompensa "${r.name}" salva!`,"#2ECC71");
+    setForm({name:"",icon:"🎁",coins:"",category:"other",notes:""});
+  };
+
+  const startEdit = (r,i) => {
+    setForm({name:r.name,icon:r.icon,coins:String(r.coins),category:r.category,notes:r.notes||""});
+    setEditIdx(i);
+    setTab("add");
+  };
+
+  const delReward = i => setSt(p=>({...p,shop:{...p.shop,rewards:p.shop.rewards.filter((_,j)=>j!==i)}}));
+
+  const buyReward = (r) => {
+    if(coins < r.coins){ toast$("🪙 Moedas insuficientes!","#FF6B6B"); return; }
+    setSt(p=>({
+      ...p,
+      coins:(p.coins||0)-r.coins,
+      shop:{...p.shop,purchases:[...(p.shop?.purchases||[]),{...r,purchasedAt:toPTBR(todayISO()),purchasedISO:todayISO()}]}
+    }));
+    toast$(`🎉 Recompensa "${r.name}" resgatada!`,"#FFD700");
+    setConfBuy(null);
+  };
+
+  const addSuggestion = s => {
+    setSt(p=>({...p,shop:{...p.shop,rewards:[...(p.shop?.rewards||[]),{id:uid(),...s,notes:"",createdAt:toPTBR(todayISO())}]}}));
+    toast$(`✅ "${s.name}" adicionada à loja!`,"#2ECC71");
+  };
+
+  const suggestionsNotAdded = REWARD_SUGGESTIONS.filter(s=>!rewards.find(r=>r.name===s.name));
+
+  // Progress toward next milestone
+  const earnedMs = milestones;
+  const pendingMs = MILESTONES.filter(m=>!earnedMs.includes(m.id));
+  const doneMs = MILESTONES.filter(m=>earnedMs.includes(m.id));
+
+  const getCatLabel = id => REWARD_CATEGORIES.find(c=>c.id===id)?.label || id;
+  const getCatIcon  = id => REWARD_CATEGORIES.find(c=>c.id===id)?.icon || "🎁";
+
+  return(
+    <div style={{padding:"28px 24px"}}>
+      {/* Header */}
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:22,flexWrap:"wrap",gap:12}}>
+        <div style={{display:"flex",alignItems:"center",gap:14}}>
+          <span style={{fontSize:44}}>🛒</span>
+          <div>
+            <h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:24,fontWeight:900,color:"#fff"}}>Loja de Recompensas</h1>
+            <p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>Ganhe moedas cumprindo metas e troque por recompensas</p>
+          </div>
+        </div>
+        <div style={{background:"linear-gradient(135deg,#FFD700,#F0A500)",borderRadius:16,padding:"12px 22px",display:"flex",alignItems:"center",gap:10}}>
+          <span style={{fontSize:26}}>🪙</span>
+          <div>
+            <div style={{fontFamily:"Syne,sans-serif",fontWeight:900,fontSize:22,color:"#000",lineHeight:1}}>{coins}</div>
+            <div style={{fontSize:11,color:"#00000099",fontWeight:700}}>moedas disponíveis</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{display:"flex",gap:8,marginBottom:22,flexWrap:"wrap"}}>
+        {[["shop","🛒 Loja"],["milestones","🎯 Como Ganhar"],["add","➕ Criar Recompensa"],["history","🏅 Resgates"]].map(([id,lbl])=>(
+          <button key={id} onClick={()=>{setTab(id);setEditIdx(null);}} style={{padding:"9px 16px",borderRadius:10,border:`1px solid ${tab===id?"#FFD700":"#1a1a2e"}`,background:tab===id?"#FFD70022":"#0d0d1c",color:tab===id?"#FFD700":"#666",fontWeight:800,cursor:"pointer",fontFamily:"Nunito,sans-serif",fontSize:13}}>{lbl}</button>
+        ))}
+      </div>
+
+      {/* ── SHOP TAB ─────────────────────────────────────────── */}
+      {tab==="shop"&&(
+        <>
+          {rewards.length===0?(
+            <div style={{background:"#0d0d1c",border:"1px solid #2a2a44",borderRadius:16,padding:40,textAlign:"center"}}>
+              <div style={{fontSize:48,marginBottom:14}}>🎁</div>
+              <div style={{color:"#fff",fontWeight:800,fontSize:16,marginBottom:8}}>Sua loja está vazia</div>
+              <p style={{color:"#888",fontSize:13,marginBottom:20}}>Crie recompensas personalizadas para se motivar!<br/>Exemplo: "Se eu estudar 30 dias seguidos, compro um tênis novo."</p>
+              <button onClick={()=>setTab("add")} style={{...B,background:"linear-gradient(135deg,#FFD700,#F0A500)",color:"#000"}}>➕ Criar minha primeira recompensa</button>
+            </div>
+          ):(
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:14,marginBottom:20}}>
+              {rewards.map((r,i)=>{
+                const canBuy=coins>=r.coins;
+                const pct=Math.min(100,Math.round((coins/r.coins)*100));
+                return(
+                  <div key={r.id||i} style={{background:"#0d0d1c",border:`2px solid ${canBuy?"#FFD70066":"#1a1a2e"}`,borderRadius:16,padding:20,position:"relative",transition:"border-color .2s"}}>
+                    {canBuy&&<div style={{position:"absolute",top:12,right:12,background:"#2ECC71",color:"#000",fontSize:10,fontWeight:900,padding:"3px 8px",borderRadius:20}}>DISPONÍVEL</div>}
+                    <div style={{fontSize:40,marginBottom:10,textAlign:"center"}}>{r.icon}</div>
+                    <div style={{fontWeight:900,color:"#fff",fontSize:16,marginBottom:4,textAlign:"center"}}>{r.name}</div>
+                    {r.notes&&<div style={{fontSize:12,color:"#888",marginBottom:10,textAlign:"center"}}>{r.notes}</div>}
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:12}}>
+                      <span style={{fontSize:16}}>🪙</span>
+                      <span style={{fontFamily:"Syne,sans-serif",fontWeight:900,fontSize:22,color:"#FFD700"}}>{r.coins}</span>
+                      <span style={{fontSize:12,color:"#666"}}>moedas</span>
+                    </div>
+                    {/* Progress bar toward this reward */}
+                    <div style={{height:6,background:"#1a1a2e",borderRadius:3,overflow:"hidden",marginBottom:6}}>
+                      <div style={{height:"100%",width:`${pct}%`,background:canBuy?"linear-gradient(90deg,#2ECC71,#27AE60)":"linear-gradient(90deg,#FFD700,#F0A500)",borderRadius:3,transition:"width .4s"}}/>
+                    </div>
+                    <div style={{fontSize:11,color:"#666",textAlign:"center",marginBottom:14}}>
+                      {canBuy?`✅ Você tem ${coins} moedas — pode resgatar!`:`${coins}/${r.coins} moedas (${pct}%)`}
+                    </div>
+                    <div style={{display:"flex",gap:8}}>
+                      <button onClick={()=>setConfBuy(r)} disabled={!canBuy}
+                        style={{...B,flex:1,background:canBuy?"linear-gradient(135deg,#FFD700,#F0A500)":"#1a1a2e",color:canBuy?"#000":"#555",fontSize:13,opacity:canBuy?1:0.6}}>
+                        {canBuy?"🛒 Resgatar":"🔒 Bloqueado"}
+                      </button>
+                      <button onClick={()=>startEdit(r,i)} style={{...B,background:"#1a1a2e44",color:"#888",padding:"10px 12px",fontSize:12}}>✏️</button>
+                      <button onClick={()=>delReward(i)} style={{...B,background:"#FF6B6B18",color:"#FF6B6B",padding:"10px 12px",fontSize:12}}>🗑</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Suggestions */}
+          {suggestionsNotAdded.length>0&&(
+            <div style={{background:"#0d0d1c",border:"1px solid #2a2a44",borderRadius:16,padding:20}}>
+              <h3 style={{margin:"0 0 14px",fontFamily:"Syne,sans-serif",color:"#fff",fontSize:15}}>💡 Sugestões de Recompensas</h3>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))",gap:10}}>
+                {suggestionsNotAdded.map((s,i)=>(
+                  <div key={i} style={{background:"#080814",borderRadius:12,padding:14,border:"1px solid #2a2a44",display:"flex",flexDirection:"column",alignItems:"center",gap:6}}>
+                    <span style={{fontSize:28}}>{s.icon}</span>
+                    <div style={{fontWeight:800,color:"#ccc",fontSize:13,textAlign:"center"}}>{s.name}</div>
+                    <div style={{display:"flex",alignItems:"center",gap:5}}><span>🪙</span><span style={{color:"#FFD700",fontWeight:900}}>{s.coins}</span></div>
+                    <button onClick={()=>addSuggestion(s)} style={{...B,background:"#FFD70022",color:"#FFD700",border:"1px solid #FFD70044",fontSize:12,padding:"6px 14px",marginTop:4}}>+ Adicionar</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ── MILESTONES TAB ─────────────────────────────────── */}
+      {tab==="milestones"&&(
+        <div>
+          <div style={{background:"#0d0d1c",border:"1px solid #FFD70033",borderRadius:16,padding:20,marginBottom:20}}>
+            <h3 style={{margin:"0 0 6px",fontFamily:"Syne,sans-serif",color:"#FFD700",fontSize:16}}>🪙 Como Ganhar Moedas</h3>
+            <p style={{margin:"0 0 16px",color:"#888",fontSize:13}}>Complete os marcos abaixo para acumular moedas e trocar por recompensas na loja</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginBottom:16}}>
+              {[["🔥","Sequência diária","Streak de dias"],["⏱️","Horas de estudo","Cronômetro de estudo"],["💪","Horas de exercício","Cronômetro de exercício"],["📚","Cards Anki","Criar cards"],["💰","Metas financeiras","Atingir metas"],["✅","Exercícios práticos","Completar exercícios"],["🎬","Séries em inglês","Assistir séries"],["🪙","Check-in diário","+5 por dia"]].map(([ic,name,desc])=>(
+                <div key={name} style={{background:"#080814",borderRadius:10,padding:12,border:"1px solid #2a2a44"}}>
+                  <div style={{fontSize:20,marginBottom:4}}>{ic}</div>
+                  <div style={{fontWeight:800,color:"#fff",fontSize:12}}>{name}</div>
+                  <div style={{fontSize:10,color:"#555"}}>{desc}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Pending milestones */}
+          {pendingMs.length>0&&(
+            <div style={{marginBottom:20}}>
+              <h3 style={{margin:"0 0 12px",fontFamily:"Syne,sans-serif",color:"#fff",fontSize:15}}>🎯 Próximos Marcos ({pendingMs.length})</h3>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:10}}>
+                {pendingMs.map(m=>(
+                  <div key={m.id} style={{background:"#0d0d1c",border:"1px solid #2a2a44",borderRadius:14,padding:16,display:"flex",gap:12,alignItems:"center"}}>
+                    <span style={{fontSize:30,filter:"grayscale(1)",opacity:0.5}}>{m.icon}</span>
+                    <div style={{flex:1}}>
+                      <div style={{fontWeight:800,color:"#aaa",fontSize:13}}>{m.name}</div>
+                      <div style={{fontSize:11,color:"#555",marginBottom:6}}>{m.desc}</div>
+                      <div style={{display:"flex",alignItems:"center",gap:5}}>
+                        <span style={{fontSize:14}}>🪙</span>
+                        <span style={{color:"#FFD700",fontWeight:900,fontSize:14}}>{m.coins}</span>
+                        <span style={{color:"#555",fontSize:11}}>moedas ao completar</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Done milestones */}
+          {doneMs.length>0&&(
+            <div>
+              <h3 style={{margin:"0 0 12px",fontFamily:"Syne,sans-serif",color:"#2ECC71",fontSize:15}}>✅ Marcos Conquistados ({doneMs.length}/{MILESTONES.length})</h3>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:10}}>
+                {doneMs.map(m=>(
+                  <div key={m.id} style={{background:"#0d0d1c",border:"1px solid #2ECC7133",borderRadius:12,padding:14,display:"flex",gap:10,alignItems:"center",opacity:0.85}}>
+                    <span style={{fontSize:26}}>{m.icon}</span>
+                    <div style={{flex:1}}>
+                      <div style={{fontWeight:800,color:"#2ECC71",fontSize:13}}>{m.name}</div>
+                      <div style={{fontSize:11,color:"#555"}}>{m.desc}</div>
+                    </div>
+                    <div style={{textAlign:"right"}}>
+                      <div style={{color:"#FFD700",fontWeight:900,fontSize:14}}>+{m.coins}</div>
+                      <div style={{fontSize:10,color:"#555"}}>🪙</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── ADD / EDIT REWARD TAB ────────────────────────────── */}
+      {tab==="add"&&(
+        <div style={{background:"#0d0d1c",border:"1px solid #FFD70033",borderRadius:16,padding:24}}>
+          <h3 style={{margin:"0 0 6px",fontFamily:"Syne,sans-serif",color:"#FFD700",fontSize:16}}>
+            {editIdx!==null?"✏️ Editar Recompensa":"➕ Criar Recompensa Personalizada"}
+          </h3>
+          <p style={{margin:"0 0 20px",color:"#888",fontSize:13}}>
+            Defina uma recompensa para você mesmo. Ex: "Se eu estudar 30 dias seguidos, me dou um tênis novo."
+          </p>
+
+          <div style={{display:"grid",gridTemplateColumns:"1fr 80px",gap:10,marginBottom:12}}>
+            <div>
+              <label style={{fontSize:12,color:"#888",display:"block",marginBottom:5}}>Nome da recompensa *</label>
+              <input value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}
+                placeholder="Ex: Tênis novo, Viagem, Jantar especial..."
+                style={{...I,width:"100%"}}/>
+            </div>
+            <div>
+              <label style={{fontSize:12,color:"#888",display:"block",marginBottom:5}}>Emoji</label>
+              <input value={form.icon} onChange={e=>setForm(f=>({...f,icon:e.target.value}))}
+                placeholder="🎁" style={{...I,width:"100%",textAlign:"center",fontSize:20}}/>
+            </div>
+          </div>
+
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
+            <div>
+              <label style={{fontSize:12,color:"#888",display:"block",marginBottom:5}}>Custo em moedas 🪙 *</label>
+              <input type="number" min={1} value={form.coins} onChange={e=>setForm(f=>({...f,coins:e.target.value}))}
+                placeholder="Ex: 300" style={{...I,width:"100%"}}/>
+              {form.coins&&<div style={{fontSize:11,color:"#888",marginTop:4}}>≈ {Math.round(parseInt(form.coins)/5)} dias de check-in</div>}
+            </div>
+            <div>
+              <label style={{fontSize:12,color:"#888",display:"block",marginBottom:5}}>Categoria</label>
+              <select value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))} style={{...I,width:"100%"}}>
+                {REWARD_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.icon} {c.label}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div style={{marginBottom:20}}>
+            <label style={{fontSize:12,color:"#888",display:"block",marginBottom:5}}>Observações (opcional)</label>
+            <input value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}
+              placeholder="Ex: Após completar 30 dias de streak"
+              style={{...I,width:"100%"}}/>
+          </div>
+
+          {/* Progress preview */}
+          {form.coins&&parseInt(form.coins)>0&&(
+            <div style={{background:"#080814",borderRadius:12,padding:14,marginBottom:18,border:"1px solid #2a2a44"}}>
+              <div style={{fontSize:13,color:"#888",marginBottom:8}}>📊 Preview com suas moedas atuais</div>
+              <div style={{height:8,background:"#1a1a2e",borderRadius:4,overflow:"hidden",marginBottom:6}}>
+                <div style={{height:"100%",width:`${Math.min(100,Math.round((coins/parseInt(form.coins))*100))}%`,background:"linear-gradient(90deg,#FFD700,#F0A500)",borderRadius:4}}/>
+              </div>
+              <div style={{fontSize:12,color:coins>=parseInt(form.coins)?"#2ECC71":"#888"}}>
+                {coins>=parseInt(form.coins)
+                  ?`✅ Você já tem ${coins} moedas — pode resgatar agora!`
+                  :`${coins}/${form.coins} moedas (${Math.min(100,Math.round((coins/parseInt(form.coins))*100))}%)`
+                }
+              </div>
+            </div>
+          )}
+
+          <div style={{display:"flex",gap:10}}>
+            <button onClick={saveReward} disabled={!form.name.trim()||!form.coins}
+              style={{...B,background:form.name&&form.coins?"linear-gradient(135deg,#FFD700,#F0A500)":"#1a1a2e",color:form.name&&form.coins?"#000":"#555",flex:1,opacity:form.name&&form.coins?1:0.6}}>
+              {editIdx!==null?"💾 Salvar Alterações":"✅ Criar Recompensa"}
+            </button>
+            {editIdx!==null&&(
+              <button onClick={()=>{setEditIdx(null);setForm({name:"",icon:"🎁",coins:"",category:"other",notes:""});setTab("shop");}}
+                style={{...B,background:"#1a1a2e",color:"#888"}}>Cancelar</button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── HISTORY TAB ──────────────────────────────────────── */}
+      {tab==="history"&&(
+        <div style={{background:"#0d0d1c",border:"1px solid #FFD70022",borderRadius:16,padding:20}}>
+          <h3 style={{margin:"0 0 14px",fontFamily:"Syne,sans-serif",color:"#fff",fontSize:15}}>
+            🏅 Recompensas Resgatadas ({purchases.length})
+          </h3>
+          {purchases.length===0?(
+            <div style={{textAlign:"center",color:"#555",padding:40}}>
+              <div style={{fontSize:36,marginBottom:10}}>🎁</div>
+              <div>Nenhuma recompensa resgatada ainda.<br/>Acumule moedas e resgate na loja!</div>
+            </div>
+          ):(
+            <div style={{display:"flex",flexDirection:"column",gap:10,maxHeight:500,overflowY:"auto"}}>
+              {[...purchases].reverse().map((p,i)=>(
+                <div key={i} style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",background:"#080814",borderRadius:12,border:"1px solid #FFD70033"}}>
+                  <span style={{fontSize:32}}>{p.icon}</span>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:800,color:"#FFD700",fontSize:15}}>{p.name}</div>
+                    {p.notes&&<div style={{fontSize:12,color:"#888"}}>{p.notes}</div>}
+                    <div style={{fontSize:11,color:"#555",marginTop:2}}>Resgatado em {p.purchasedAt}</div>
+                  </div>
+                  <div style={{textAlign:"right"}}>
+                    <div style={{display:"flex",alignItems:"center",gap:4}}>
+                      <span style={{fontSize:16}}>🪙</span>
+                      <span style={{color:"#FFD700",fontWeight:900,fontSize:16}}>{p.coins}</span>
+                    </div>
+                    <div style={{fontSize:10,color:"#555"}}>{getCatIcon(p.category)} {getCatLabel(p.category)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {purchases.length>0&&(
+            <div style={{marginTop:16,padding:"12px 16px",background:"#080814",borderRadius:10,border:"1px solid #2a2a44",display:"flex",justifyContent:"space-between"}}>
+              <span style={{color:"#888",fontSize:13}}>Total gasto em recompensas</span>
+              <span style={{color:"#FFD700",fontWeight:900}}>🪙 {purchases.reduce((s,p)=>s+p.coins,0)}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── CONFIRM BUY MODAL ────────────────────────────────── */}
+      {confBuy&&(
+        <div style={{position:"fixed",inset:0,background:"#000000cc",zIndex:600,display:"flex",alignItems:"center",justifyContent:"center",padding:20}} onClick={()=>setConfBuy(null)}>
+          <div style={{background:"#0d0d1c",border:"2px solid #FFD700",borderRadius:20,padding:32,maxWidth:400,width:"100%",textAlign:"center"}} onClick={e=>e.stopPropagation()}>
+            <div style={{fontSize:52,marginBottom:12}}>{confBuy.icon}</div>
+            <h3 style={{margin:"0 0 8px",fontFamily:"Syne,sans-serif",color:"#FFD700",fontSize:20}}>{confBuy.name}</h3>
+            {confBuy.notes&&<p style={{color:"#888",fontSize:13,marginBottom:12}}>{confBuy.notes}</p>}
+            <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,marginBottom:8}}>
+              <span style={{fontSize:24}}>🪙</span>
+              <span style={{fontFamily:"Syne,sans-serif",fontSize:28,fontWeight:900,color:"#FFD700"}}>{confBuy.coins}</span>
+            </div>
+            <div style={{color:"#888",fontSize:13,marginBottom:24}}>
+              Após resgatar: <b style={{color:"#fff"}}>{coins - confBuy.coins}</b> moedas restantes
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button onClick={()=>buyReward(confBuy)} style={{...B,flex:1,background:"linear-gradient(135deg,#FFD700,#F0A500)",color:"#000",fontSize:15}}>
+                🛒 Confirmar Resgate
+              </button>
+              <button onClick={()=>setConfBuy(null)} style={{...B,background:"#1a1a2e",color:"#888"}}>
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ ACHIEVEMENTS
+function AchievSec({st}){
+  const e=st.achievements;
+  return(
+    <div style={{padding:"28px 24px"}}>
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:20}}>
+        <span style={{fontSize:44}}>🏆</span>
+        <div><h1 style={{margin:0,fontFamily:"Syne,sans-serif",fontSize:24,fontWeight:900,color:"#fff"}}>Conquistas</h1><p style={{margin:"3px 0 0",color:"#888",fontSize:13}}>{e.length}/{ACHIEV.length} desbloqueadas</p></div>
+      </div>
+      <div style={{height:7,background:"#1a1a2e",borderRadius:4,overflow:"hidden",marginBottom:24}}>
+        <div style={{height:"100%",width:`${(e.length/ACHIEV.length)*100}%`,background:"linear-gradient(90deg,#F7DC6F,#F0A500)",borderRadius:4}}/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:10}}>
+        {ACHIEV.map(a=>{
+          const done=e.includes(a.id);
+          return(
+            <div key={a.id} style={{background:"#0d0d1c",border:`1px solid ${done?"#F7DC6F33":"#1a1a2e"}`,borderRadius:12,padding:14,opacity:done?1:0.4}}>
+              <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
+                <span style={{fontSize:28,filter:done?"none":"grayscale(1)"}}>{a.icon}</span>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:800,color:done?"#F7DC6F":"#888",fontSize:13}}>{a.name}</div>
+                  <div style={{fontSize:10,color:"#444"}}>+{a.xp} XP</div>
+                </div>
+                {done&&<span style={{color:"#2ECC71",fontSize:14}}>✅</span>}
+              </div>
+              <div style={{fontSize:12,color:"#555"}}>{a.desc}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════ TOAST
+function Toast({msg,c}){
+  return <div style={{position:"fixed",top:18,right:18,background:"#0d0d1c",border:`2px solid ${c}`,borderRadius:12,padding:"11px 18px",color:"#fff",fontWeight:800,fontSize:13,zIndex:9999,boxShadow:`0 4px 28px ${c}44`,fontFamily:"Nunito,sans-serif",maxWidth:310,wordBreak:"break-word",animation:"fadeIn .25s ease"}}>{msg}</div>;
+}
+
+// ═══════════════════════════════════════════════════════ STYLES
+const I={background:"#080814",border:"1px solid #1a1a2e",borderRadius:9,padding:"9px 12px",color:"#e8e8f0",fontSize:13,fontFamily:"Nunito,sans-serif",outline:"none",boxSizing:"border-box",width:"100%"};
+const B={border:"none",borderRadius:10,padding:"10px 16px",cursor:"pointer",fontWeight:800,fontFamily:"Nunito,sans-serif",fontSize:13,transition:"opacity .15s",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:5};
+const CSS=`*{box-sizing:border-box;}body{margin:0;padding:0;background:#080810;}::-webkit-scrollbar{width:5px;height:5px;}::-webkit-scrollbar-track{background:#080814;}::-webkit-scrollbar-thumb{background:#1a1a2e;border-radius:3px;}input:focus,select:focus{border-color:#4ECDC4!important;outline:none;}button:hover{opacity:.82;}button:active{transform:scale(.96);}select option{background:#0d0d1c;color:#e8e8f0;}@keyframes fadeIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}`;
+
+
+window.addEventListener("mountProFlow", function(){
+  const root = ReactDOM.createRoot(document.getElementById("root"));
+  root.render(<App/>);
+});
+</script>
+</body>
+</html>
